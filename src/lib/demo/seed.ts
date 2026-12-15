@@ -305,12 +305,29 @@ export async function seedDemoBusiness(db: Store, user: SessionUser, today: ISOD
     .reduce((s, l) => s + toPaise(l.debit) - toPaise(l.credit), 0);
   const csvRows = [["Date", "Narration", "Chq./Ref.No.", "Withdrawal Amt.", "Deposit Amt.", "Closing Balance"]];
   const docId = randomUUID();
+  // Build the statement file first and store it, so the transactions can reference it
+  // (Postgres enforces bank_transactions.document_id → documents.id).
+  const pendingTxns: { s: (typeof statementLines)[number]; debit: number; credit: number; balance: number }[] = [];
   for (const s of statementLines) {
     running += toPaise(s.amount);
     const debit = s.amount < 0 ? -s.amount : 0;
     const credit = s.amount > 0 ? s.amount : 0;
     const balance = fromPaise(running);
     csvRows.push([ddmmyyyy(s.date), s.desc, s.ref ?? "", debit ? debit.toFixed(2) : "", credit ? credit.toFixed(2) : "", balance.toFixed(2)]);
+    pendingTxns.push({ s, debit, credit, balance });
+  }
+  const csv = Buffer.from(csvRows.map((r) => r.map((c) => (/[,"]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n");
+  await storeDemoDocument(db, business, user, {
+    id: docId,
+    fileName: "HDFC_statement_synthetic.csv",
+    mime: "text/csv",
+    data: csv,
+    docType: "bank_statement",
+    status: "approved",
+    method: "parser",
+    confidence: 1,
+  });
+  for (const { s, debit, credit, balance } of pendingTxns) {
     const base = bankTxnFingerprint({ txn_date: s.date, description: s.desc, debit, credit, reference: s.ref, balance });
     const [txn] = await db.insert("bank_transactions", {
       business_id: business.id,
@@ -343,17 +360,6 @@ export async function seedDemoBusiness(db: Store, user: SessionUser, today: ISOD
       });
     }
   }
-  const csv = Buffer.from(csvRows.map((r) => r.map((c) => (/[,"]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n");
-  await storeDemoDocument(db, business, user, {
-    id: docId,
-    fileName: "HDFC_statement_synthetic.csv",
-    mime: "text/csv",
-    data: csv,
-    docType: "bank_statement",
-    status: "approved",
-    method: "parser",
-    confidence: 1,
-  });
 
   // ---- documents awaiting review (real PDFs through the real extraction pipeline) ----
   const pending = [
