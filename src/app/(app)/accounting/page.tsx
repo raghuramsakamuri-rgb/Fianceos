@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Plus } from "lucide-react";
+import { ArrowRight, BookOpen, FileText, Landmark, PenLine, Plus, RotateCcw, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Amount, EmptyState, PageHeader, PageSkeleton, Panel, StateBadge, StatusBadge, SyntheticTag } from "@/components/app/primitives";
+import { Amount, EmptyState, Money, PageHeader, PageSkeleton, Panel, StatCard, StateBadge, StatusBadge, SyntheticTag } from "@/components/app/primitives";
 import { TabLinks } from "@/components/app/tab-links";
 import { requirePageContext, type BusinessContext } from "@/lib/auth/context";
 import { formatEntryNumber, loadLedger } from "@/lib/services/accounting";
@@ -40,6 +40,13 @@ async function Accounting({ searchParams }: { searchParams: PageProps<"/accounti
   const L = await loadLedger(ctx.db, ctx.business.id);
   const pending = L.entries.filter((e) => e.status === "pending_approval").length;
   const [ar, ap] = await Promise.all([openInvoices(ctx, "sales"), openInvoices(ctx, "purchase")]);
+  const posted = L.entries.filter((e) => e.status === "posted").length;
+  // Summary figures: integer-paise sums over the same open invoices the Receivables/Payables tabs list.
+  const sumPaise = (items: typeof ar) => items.reduce((s, i) => s + toPaise(i.outstanding), 0);
+  const arTotal = fromPaise(sumPaise(ar));
+  const apTotal = fromPaise(sumPaise(ap));
+  const arOverdue = fromPaise(sumPaise(ar.filter((i) => i.overdue)));
+  const apOverdue = fromPaise(sumPaise(ap.filter((i) => i.overdue)));
 
   return (
     <>
@@ -61,6 +68,36 @@ async function Accounting({ searchParams }: { searchParams: PageProps<"/accounti
           </>
         }
       />
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Posted entries" value={posted} href="/accounting?tab=journal&status=posted" footer={<span className="text-muted-foreground">{L.entries.length} entries in total</span>} />
+        <StatCard
+          label="Awaiting approval"
+          value={pending}
+          tone={pending ? "danger" : "success"}
+          href="/accounting?tab=journal&status=pending_approval"
+          footer={<span className="text-muted-foreground">{pending ? "Not yet in balances or reports" : "Nothing waiting"}</span>}
+        />
+        <StatCard
+          label="Receivables outstanding"
+          value={<Money value={arTotal} />}
+          href="/accounting?tab=receivables"
+          footer={
+            <span className={arOverdue ? "text-danger" : "text-muted-foreground"}>
+              {ar.length} open · <Money value={arOverdue} compact /> overdue
+            </span>
+          }
+        />
+        <StatCard
+          label="Payables outstanding"
+          value={<Money value={apTotal} />}
+          href="/accounting?tab=payables"
+          footer={
+            <span className={apOverdue ? "text-danger" : "text-muted-foreground"}>
+              {ap.length} open · <Money value={apOverdue} compact /> overdue
+            </span>
+          }
+        />
+      </div>
       <TabLinks
         base="/accounting"
         active={tab}
@@ -85,6 +122,18 @@ async function Accounting({ searchParams }: { searchParams: PageProps<"/accounti
 }
 
 type L = Awaited<ReturnType<typeof loadLedger>>;
+
+const SOURCE_ICONS: Record<string, React.ElementType> = { document: FileText, bank: Landmark, payment: Wallet, manual: PenLine, reversal: RotateCcw };
+
+function SourceChip({ source }: { source: string }) {
+  const Icon = SOURCE_ICONS[source] ?? BookOpen;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border bg-secondary/60 px-1.5 py-0.5 text-[11px] font-medium text-[#4b5565] capitalize">
+      <Icon className="size-3 text-muted-foreground" />
+      {source.replace(/_/g, " ")}
+    </span>
+  );
+}
 
 function Journal({ ctx, L, status, q }: { ctx: BusinessContext; L: L; status: string; q: string }) {
   const totals = new Map<string, number>();
@@ -114,7 +163,7 @@ function Journal({ ctx, L, status, q }: { ctx: BusinessContext; L: L; status: st
             {entries.map((e) => (
               <TableRow key={e.id}>
                 <TableCell className="pl-4">
-                  <Link href={`/accounting/entries/${e.id}`} className="num font-medium text-brand hover:underline">
+                  <Link href={`/accounting/entries/${e.id}`} className="num inline-flex rounded-md bg-brand-soft px-1.5 py-0.5 text-[12px] font-semibold text-brand transition-colors hover:bg-brand hover:text-white">
                     {formatEntryNumber(e.entry_number)}
                   </Link>
                 </TableCell>
@@ -127,12 +176,14 @@ function Journal({ ctx, L, status, q }: { ctx: BusinessContext; L: L; status: st
                     {e.is_synthetic ? <SyntheticTag /> : null}
                   </span>
                 </TableCell>
-                <TableCell className="hidden text-xs text-muted-foreground capitalize md:table-cell">{e.source_type.replace("_", " ")}</TableCell>
+                <TableCell className="hidden md:table-cell">
+                  <SourceChip source={e.source_type} />
+                </TableCell>
                 <TableCell>
                   <StateBadge status={e.status} label={e.status === "pending_approval" ? "Pending approval" : undefined} />
                 </TableCell>
                 <TableCell className="pr-4 text-right">
-                  <Amount value={fromPaise(totals.get(e.id) ?? 0)} />
+                  <Amount value={fromPaise(totals.get(e.id) ?? 0)} className="font-medium text-navy" />
                 </TableCell>
               </TableRow>
             ))}

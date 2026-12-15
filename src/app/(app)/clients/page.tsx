@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, Plus } from "lucide-react";
+import { Building2, CalendarClock, Landmark, Plus, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader, PageSkeleton, Panel, StateBadge, StatCard, SyntheticTag } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyState, PageHeader, PageSkeleton, Panel, StateBadge, StatCard, StatusBadge, SyntheticTag } from "@/components/app/primitives";
 import { getSessionUser } from "@/lib/auth/session";
 import { getPersona } from "@/lib/auth/staff";
 import { caPortfolio, staffPortfolio } from "@/lib/services/operations";
@@ -68,65 +67,88 @@ async function Clients() {
         </Panel>
       ) : (
         <>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label="Clients" value={p.perClient.length} footer={<span className="text-muted-foreground">{p.perClient.filter((c) => c.engagement?.status === "onboarding").length} onboarding</span>} />
             <StatCard label="Documents awaiting review" value={p.totals.awaitingReview} href="/operations#queues" />
             <StatCard label="Overdue client requests" value={p.totals.overdueRequests} tone={p.totals.overdueRequests ? "danger" : "default"} href="/operations#requests" />
             <StatCard label="Awaiting CA review" value={p.totals.awaitingCaReview} href={persona === "ca" ? "/ca-portal?tab=reviews" : "/operations#reviews"} />
           </div>
-          <Panel bodyClassName="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-4">Client</TableHead>
-                  <TableHead>Engagement</TableHead>
-                  <TableHead>Operator · CA</TableHead>
-                  <TableHead className="text-right">To review</TableHead>
-                  <TableHead className="text-right">Unmatched bank</TableHead>
-                  <TableHead>Latest close</TableHead>
-                  <TableHead>Next deadline</TableHead>
-                  <TableHead className="pr-4 text-right" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {p.perClient.map((c) => (
-                  <TableRow key={c.business.id}>
-                    <TableCell className="pl-4">
-                      <div className="flex items-center gap-2">
-                        <Link href={`/clients/${c.business.id}`} className="font-medium text-navy hover:text-brand">
-                          {c.business.name}
-                        </Link>
-                        {c.business.is_demo ? <SyntheticTag /> : null}
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {p.perClient.map((c) => (
+              <section key={c.business.id} className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-card transition-all duration-150 hover:-translate-y-px hover:shadow-card-hover">
+                <div className="flex items-start gap-3 border-b border-border/70 bg-gradient-to-b from-brand-soft/60 to-card p-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-navy text-[13px] font-semibold text-white">{initials(c.business.name)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/clients/${c.business.id}`} className="truncate text-[15px] font-semibold text-navy hover:text-brand">
+                        {c.business.name}
+                      </Link>
+                      {c.business.is_demo ? <SyntheticTag /> : null}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">{c.business.gstin ?? c.business.business_type ?? "—"}</div>
+                  </div>
+                  {c.engagement ? <StateBadge status={c.engagement.status} label={ENGAGEMENT_STATUS_LABELS[c.engagement.status]} /> : <StatusBadge tone="neutral">No engagement</StatusBadge>}
+                </div>
+                <div className="grid grid-cols-3 divide-x border-b border-border/70">
+                  <Metric label="To review" value={c.awaitingReview} warn={c.awaitingReview > 0} />
+                  <Metric label="Unmatched bank" value={c.unmatched} warn={c.unmatched > 0} />
+                  <div className="px-4 py-3">
+                    <div className="text-[11px] font-medium text-muted-foreground">Latest close</div>
+                    {c.latestClose ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-navy">
+                        {monthLabel(c.latestClose.period)} <StateBadge status={c.latestClose.status} label={CLOSE_STATUS_LABELS[c.latestClose.status]} />
                       </div>
-                      <div className="text-[11px] text-muted-foreground">{c.business.gstin ?? c.business.business_type ?? "—"}</div>
-                    </TableCell>
-                    <TableCell>{c.engagement ? <StateBadge status={c.engagement.status} label={ENGAGEMENT_STATUS_LABELS[c.engagement.status]} /> : <span className="text-xs text-muted-foreground">No engagement</span>}</TableCell>
-                    <TableCell className="text-xs">
-                      <div>{c.operatorName ?? <span className="text-muted-foreground">No operator</span>}</div>
-                      <div className="text-muted-foreground">{c.firmName ?? "No CA partner"}</div>
-                    </TableCell>
-                    <TableCell className="num text-right">{c.awaitingReview}</TableCell>
-                    <TableCell className="num text-right">{c.unmatched}</TableCell>
-                    <TableCell className="text-xs">
-                      {c.latestClose ? (
-                        <span className="flex items-center gap-1.5">
-                          {monthLabel(c.latestClose.period)} <StateBadge status={c.latestClose.status} label={CLOSE_STATUS_LABELS[c.latestClose.status]} />
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">Not started</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs">{c.nextDeadline ? `${c.nextDeadline.title} · ${formatDate(c.nextDeadline.due_date)}` : <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="pr-4 text-right">
-                      <OpenWorkspaceButton businessId={c.business.id} label="Open" />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Panel>
+                    ) : (
+                      <div className="mt-1 text-[13px] text-muted-foreground">Not started</div>
+                    )}
+                  </div>
+                </div>
+                <dl className="flex-1 space-y-2 px-5 py-4 text-xs">
+                  <div className="flex items-center gap-2">
+                    <UserRound className="size-3.5 shrink-0 text-muted-foreground" />
+                    <dt className="sr-only">Operator</dt>
+                    <dd className="truncate">{c.operatorName ?? <span className="text-muted-foreground">No operator</span>}</dd>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Landmark className="size-3.5 shrink-0 text-muted-foreground" />
+                    <dt className="sr-only">CA partner</dt>
+                    <dd className="truncate">{c.firmName ?? <span className="text-muted-foreground">No CA partner</span>}</dd>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CalendarClock className="size-3.5 shrink-0 text-muted-foreground" />
+                    <dt className="sr-only">Next deadline</dt>
+                    <dd className="truncate">{c.nextDeadline ? `${c.nextDeadline.title} · ${formatDate(c.nextDeadline.due_date)}` : <span className="text-muted-foreground">No upcoming deadline</span>}</dd>
+                  </div>
+                </dl>
+                <div className="flex items-center justify-between gap-2 border-t border-border/70 bg-[#f8fafc] px-5 py-3">
+                  <Link href={`/clients/${c.business.id}`} className="text-xs font-medium text-brand hover:underline">
+                    Client profile
+                  </Link>
+                  <OpenWorkspaceButton businessId={c.business.id} label="Open workspace" />
+                </div>
+              </section>
+            ))}
+          </div>
         </>
       )}
     </>
+  );
+}
+
+function initials(name: string) {
+  return name
+    .split(/[\s.]+/)
+    .filter((w) => /^[A-Za-z]/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+function Metric({ label, value, warn }: { label: string; value: number; warn: boolean }) {
+  return (
+    <div className="px-4 py-3">
+      <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
+      <div className={`num mt-0.5 text-[18px] font-semibold ${warn ? "text-[#a86a10]" : "text-navy"}`}>{value}</div>
+    </div>
   );
 }

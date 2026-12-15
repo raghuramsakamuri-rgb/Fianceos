@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /** Server-rendered tab bar driven by a search param (keeps tabs linkable and shareable). */
 export function TabLinks({ tabs, active, base, param = "tab", keep = {} }: { tabs: { key: string; label: string; count?: number }[]; active: string; base: string; param?: string; keep?: Record<string, string> }) {
   return (
-    <div className="no-print mb-4 flex gap-1 overflow-x-auto border-b" role="tablist">
+    <div className="no-print mb-4 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border bg-secondary/70 p-1" role="tablist">
       {tabs.map((t) => {
         const sp = new URLSearchParams({ ...keep, [param]: t.key });
         return (
@@ -14,8 +14,8 @@ export function TabLinks({ tabs, active, base, param = "tab", keep = {} }: { tab
             aria-selected={active === t.key}
             href={`${base}?${sp.toString()}`}
             className={cn(
-              "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-colors",
-              active === t.key ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:border-border hover:text-navy",
+              "flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-all",
+              active === t.key ? "bg-card text-navy shadow-card ring-1 ring-border" : "text-muted-foreground hover:bg-card/60 hover:text-navy",
             )}
           >
             {t.label}
