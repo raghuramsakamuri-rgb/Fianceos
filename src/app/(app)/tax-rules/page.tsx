@@ -27,7 +27,7 @@ async function TaxRules() {
   const staff = await getStaff();
   const admin = getAdminStore();
   const memberships = (await admin.list("ca_firm_members", { where: [["user_id", "eq", user.id], ["status", "eq", "active"]] })).filter((m) => m.role === "firm_admin" || m.role === "reviewer");
-  if (staff?.role !== "admin" && !memberships.length) redirect("/dashboard");
+  if (staff?.role !== "admin" && !memberships.length) redirect("/dashboard?denied=tax-rules");
   const today = todayISO();
   await ensureRuleDrafts(taxYearFor(today));
   let rules = await listAllRules(staff?.scope ?? "all");

@@ -24,7 +24,7 @@ async function NewClient() {
   if (!(await getSessionUser())) redirect("/login?expired=1");
   const staff = await getStaff();
   // Server-side gate: only FinanceOS administrators create clients (the action re-checks).
-  if (staff?.role !== "admin") redirect("/clients");
+  if (staff?.role !== "admin") redirect("/clients?denied=new-client");
   const [plans, operators, firms] = await Promise.all([listPlans(), assignableOperators(staff), partnerFirms(staff)]);
   return (
     <>

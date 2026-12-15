@@ -189,7 +189,7 @@ export function ReviewWorkspace(p: Props) {
         }
       >
         {p.mime === "application/pdf" ? (
-          <iframe src={p.fileUrl} title="Document preview" className="h-[70vh] w-full rounded-b-xl" />
+          <iframe src={`${p.fileUrl}#navpanes=0&view=FitH`} title="Document preview" className="h-[70vh] w-full rounded-b-xl" />
         ) : p.mime.startsWith("image/") ? (
           // eslint-disable-next-line @next/next/no-img-element -- authenticated, same-origin file route
           <img src={p.fileUrl} alt="Uploaded document" className="max-h-[70vh] w-full rounded-b-xl object-contain" />

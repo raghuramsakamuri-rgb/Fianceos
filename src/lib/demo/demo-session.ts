@@ -14,7 +14,7 @@ import { ACTIVE_BUSINESS_COOKIE, type BusinessContext } from "@/lib/auth/context
 import { PermissionError } from "@/lib/auth/context";
 import { randomToken } from "@/lib/auth/password";
 import { todayISO } from "@/lib/dates";
-import { seedDemoBusiness, seedDemoFirm, DEMO_FIRM_NAME } from "./seed";
+import { seedDemoBusiness, DEMO_FIRM_NAME } from "./seed";
 import { DEMO_PARTNER_FIRM_NAME, DEMO_SECOND_CLIENT, seedManagedService, seedSecondClient, type DemoPersonas } from "./managed-seed";
 
 const LOCAL_DEMO_EMAIL = "demo@financeos.local";
@@ -70,8 +70,8 @@ async function ensureDemoData(db: Store, personas: DemoPersonas) {
   const businesses = memberships.length ? await db.list("businesses", { where: [["id", "in", memberships.map((m) => m.business_id)]] }) : [];
   let demo = businesses.find((b) => b.is_demo);
   if (!demo) {
+    // The owner persona is only a business owner; the demo's CA firm is seeded with the CA persona.
     demo = await seedDemoBusiness(db, user, todayISO());
-    await seedDemoFirm(db, user, demo);
   }
   // Managed-service layer (idempotent): staff personas, engagement, close, tax draft, review.
   const firm = await seedManagedService(db, personas, demo, todayISO());

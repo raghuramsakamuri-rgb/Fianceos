@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { buildInvoicePosting, inputTaxCreditAvailable } from "@/lib/accounting/posting-rules";
 import { DEFAULT_CHART_OF_ACCOUNTS } from "@/lib/accounting/chart-of-accounts";
 import { nextInQueue } from "@/lib/documents/queue";
+import { auditHref, auditLabel } from "@/lib/audit/labels";
 import type { AccountRow } from "@/lib/db/schema";
 
 const accounts = DEFAULT_CHART_OF_ACCOUNTS.map((a) => ({ ...a, id: `acc-${a.code}`, business_id: "b1", description: null, is_system: true, is_active: true, created_at: "" })) as unknown as AccountRow[];
@@ -71,5 +72,19 @@ describe("advance tax paid in excess", () => {
     if (r.status !== "computed") throw new Error(r.status);
     expect(r.excess_paid).toBe(0);
     expect(r.remaining).toBe(r.net_liability);
+  });
+});
+
+describe("audit log labels", () => {
+  test("turns event codes into plain English with an area", () => {
+    expect(auditLabel("journal_entry.posted")).toEqual({ label: "Journal entry posted", category: "Accounting" });
+    expect(auditLabel("reconciliation.match_undone")).toEqual({ label: "Reconciliation match undone", category: "Bank & reconciliation" });
+    expect(auditLabel("document.extraction_edited")).toEqual({ label: "Document fields corrected", category: "Documents" });
+    expect(auditLabel("something_new.happened")).toEqual({ label: "Something new happened", category: "Other" });
+  });
+  test("links records that have a page", () => {
+    expect(auditHref("journal_entry", "e1")).toBe("/accounting/entries/e1");
+    expect(auditHref("ca_firm", "f1")).toBeNull();
+    expect(auditHref("document", null)).toBeNull();
   });
 });

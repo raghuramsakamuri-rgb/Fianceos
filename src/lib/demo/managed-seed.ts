@@ -76,10 +76,12 @@ export async function seedManagedService(db: Store, p: DemoPersonas, acme: Busin
     registration_number: "FRN 000000S (fictional)",
     email: `partners+${randomUUID().slice(0, 6)}@iyer-rao.example`,
     phone: null,
-    created_by: p.admin.id,
+    // The demo CA leads her own firm. (In Supabase a trigger makes the creator firm admin;
+    // creating it as the FinanceOS admin used to make the admin persona a CA too.)
+    created_by: p.ca.id,
     is_partner: false,
   });
-  await db.insert("ca_firm_members", { ca_firm_id: firm.id, user_id: p.ca.id, invited_email: null, role: "reviewer", status: "active" });
+  if (db.kind === "local") await db.insert("ca_firm_members", { ca_firm_id: firm.id, user_id: p.ca.id, invited_email: null, role: "firm_admin", status: "active" });
   await db.insert("ca_client_access", { ca_firm_id: firm.id, business_id: acme.id, access_level: "review", status: "active", requested_by: p.admin.id, granted_by: p.admin.id, granted_at: new Date().toISOString() });
 
   await db.insert("service_engagements", {
@@ -106,6 +108,17 @@ export async function seedManagedService(db: Store, p: DemoPersonas, acme: Busin
   const owner = ctxFor(db, p.owner, acme, today, "owner");
 
   // Requests and messages (through the services, so each step is audited).
+  // The CA partner's own request (the demo has one CA firm: this one).
+  await db.insert("document_requests", {
+    business_id: acme.id,
+    ca_firm_id: firm.id,
+    requested_by: p.ca.id,
+    title: "Purchase invoices for GSTR-3B reconciliation",
+    description: "Please upload all purchase invoices for last month so we can reconcile input tax credit with GSTR-2B.",
+    due_date: addDays(today, 5),
+    status: "open",
+    fulfilled_document_id: null,
+  });
   await createRequest(op, { type: "document", title: `Bank statement for ${monthLabel(previousPeriod(today), true)} (HDFC current account)`, description: "Download the CSV or PDF statement from net banking and attach it here.", dueDate: addDays(today, -2), onboardingItemId: null });
   const info = await createRequest(op, { type: "information", title: "Confirm your TAN and who deducts TDS on rent", description: "We need this to set up TDS tracking for the year.", dueDate: addDays(today, 3), onboardingItemId: null });
   await respondToRequest(owner, info.id, { text: "TAN is BLRA00000A (fictional). Our accountant deducts TDS on rent each month.", documentId: null });

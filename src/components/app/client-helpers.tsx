@@ -6,6 +6,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,51 @@ export function showResult(r: ClientActionResult, successFallback = "Saved") {
     });
 }
 
-/** A button that runs a server action, optionally after a confirm() prompt, and toasts the result. */
+const DESTRUCTIVE = /^(delete|remove|revoke|disable|reset|exclude|reject)\b/i;
+
+/** "Delete this task? It cannot be undone." -> title, detail and a verb for the button. */
+function splitConfirm(text: string) {
+  const q = text.indexOf("?");
+  const title = q >= 0 ? text.slice(0, q + 1) : text;
+  const detail = q >= 0 ? text.slice(q + 1).trim() : "";
+  const verb = title.split(/\s+/)[0].replace(/[^A-Za-z-]/g, "");
+  return { title, detail, verb: verb || "Confirm", destructive: DESTRUCTIVE.test(title) };
+}
+
+/**
+ * In-app replacement for window.confirm(): `const [ask, dialog] = useConfirm();` then
+ * `if (!(await ask("Delete this task?"))) return;` and render {dialog}.
+ */
+export function useConfirm(): [(text: string) => Promise<boolean>, React.ReactNode] {
+  const [state, setState] = React.useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
+  const ask = React.useCallback((text: string) => new Promise<boolean>((resolve) => setState({ text, resolve })), []);
+  const close = (ok: boolean) => {
+    state?.resolve(ok);
+    setState(null);
+  };
+  const c = state ? splitConfirm(state.text) : null;
+  const dialog = (
+    <Dialog open={!!state} onOpenChange={(o) => (!o ? close(false) : undefined)}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{c?.title}</DialogTitle>
+          {c?.detail ? <DialogDescription>{c.detail}</DialogDescription> : null}
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => close(false)}>
+            Go back
+          </Button>
+          <Button variant={c?.destructive ? "destructive" : "default"} onClick={() => close(true)} autoFocus>
+            {c?.verb}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+  return [ask, dialog];
+}
+
+/** A button that runs a server action, optionally after an in-app confirmation, and toasts the result. */
 export function ActionButton({
   action,
   children,
@@ -66,26 +111,30 @@ export function ActionButton({
   title?: string;
 }) {
   const [pending, start] = React.useTransition();
+  const [ask, dialog] = useConfirm();
   return (
-    <Button
-      type="button"
-      variant={variant}
-      size={size}
-      className={className}
-      disabled={pending || disabled}
-      title={title}
-      onClick={() => {
-        if (confirmText && !window.confirm(confirmText)) return;
-        start(async () => {
-          const r = await action();
-          showResult(r, successMessage);
-          onDone?.(r);
-        });
-      }}
-    >
-      {pending ? <Loader2 className="animate-spin" /> : null}
-      {children}
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        className={className}
+        disabled={pending || disabled}
+        title={title}
+        onClick={async () => {
+          if (confirmText && !(await ask(confirmText))) return;
+          start(async () => {
+            const r = await action();
+            showResult(r, successMessage);
+            onDone?.(r);
+          });
+        }}
+      >
+        {pending ? <Loader2 className="animate-spin" /> : null}
+        {children}
+      </Button>
+      {dialog}
+    </>
   );
 }
 

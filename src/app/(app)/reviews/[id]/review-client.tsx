@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ActionForm, SubmitButton, showResult } from "@/components/app/client-helpers";
+import { ActionForm, SubmitButton, showResult, useConfirm } from "@/components/app/client-helpers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,12 +26,14 @@ export function CommentForm({ businessId, reviewId }: { businessId: string; revi
 export function DecisionPanel({ businessId, reviewId, canApprove }: { businessId: string; reviewId: string; canApprove: boolean }) {
   const [comment, setComment] = React.useState("");
   const [pending, start] = React.useTransition();
-  const decide = (d: "approved" | "rejected" | "changes_requested") => {
-    if (d === "approved" && !window.confirm("Approve? Your name, firm and the time are recorded against this review.")) return;
+  const [ask, confirmDialog] = useConfirm();
+  const decide = async (d: "approved" | "rejected" | "changes_requested") => {
+    if (d === "approved" && !(await ask("Approve this review? Your name, firm and the time are recorded against it."))) return;
     start(async () => showResult(await decideReviewAction(businessId, reviewId, d, comment)));
   };
   return (
     <div className="space-y-2">
+      {confirmDialog}
       <Textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="Decision comment (required to reject or request changes)" aria-label="Decision comment" />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={pending || !canApprove} title={canApprove ? undefined : "There are no computed figures to approve"} onClick={() => decide("approved")}>

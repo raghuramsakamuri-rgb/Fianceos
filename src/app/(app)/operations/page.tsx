@@ -1,3 +1,4 @@
+import { AuditLogTable } from "@/components/app/audit-log-table";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -42,8 +43,8 @@ const SEVERITY = { critical: "text-danger", warning: "text-[#a86a10]", info: "te
 async function Operations({ searchParams }: { searchParams: PageProps<"/operations">["searchParams"] }) {
   if (!(await getSessionUser())) redirect("/login?expired=1");
   const persona = await getPersona();
-  if (persona === "ca") redirect("/ca-portal");
-  if (persona === "client") redirect("/dashboard");
+  if (persona === "ca") redirect("/ca-portal?denied=operations");
+  if (persona === "client") redirect("/dashboard?denied=operations");
   const staff = (await getStaff())!;
   const isAdmin = staff.role === "admin";
   const sp = await searchParams;
@@ -81,7 +82,7 @@ async function Work() {
         <StatCard label="Awaiting review" value={t.awaitingReview} footer={<span className="text-muted-foreground">{t.uncertainDocs} with uncertain fields</span>} />
         <StatCard label="Entries to approve" value={t.uncategorised} />
         <StatCard label="Unmatched bank lines" value={t.unmatched} />
-        <StatCard label="Exceptions" value={t.exceptions} tone={t.exceptions ? "danger" : "success"} />
+        <StatCard label="Exceptions" value={t.exceptions} tone={t.exceptions ? "warning" : "success"} />
       </div>
 
       <Panel className="mt-6" title={<span id="queues">Clients</span>} bodyClassName="p-0">
@@ -361,32 +362,18 @@ async function Audit() {
   const biz = (id: string | null) => (id ? (p.empty ? "—" : (p.businesses.find((b) => b.id === id)?.name ?? "—")) : "Platform");
   return (
     <Panel title="Audit log" description="Append-only. The most recent 120 events across your clients and platform configuration." bodyClassName="p-0">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="pl-4">When</TableHead>
-            <TableHead>Client</TableHead>
-            <TableHead>Who</TableHead>
-            <TableHead className="pr-4">What</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {all.map((l) => (
-            <TableRow key={l.id}>
-              <TableCell className="pl-4 text-xs whitespace-nowrap">{formatDateTime(l.created_at)}</TableCell>
-              <TableCell className="text-xs">{biz(l.business_id)}</TableCell>
-              <TableCell className="text-xs">
-                {name(l.actor_id)}
-                {l.actor_type !== "user" ? <span className="text-muted-foreground"> ({l.actor_type})</span> : null}
-              </TableCell>
-              <TableCell className="pr-4 text-xs">
-                <code className="mr-1.5 text-[10px] text-muted-foreground">{l.action}</code>
-                {l.summary}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <AuditLogTable
+        showClient
+        rows={all.map((l) => ({
+          id: l.id,
+          when: formatDateTime(l.created_at),
+          action: l.action,
+          summary: l.summary,
+          who: name(l.actor_id),
+          automated: l.actor_type !== "user",
+          client: biz(l.business_id),
+        }))}
+      />
     </Panel>
   );
 }

@@ -1,3 +1,5 @@
+import { AuditLogTable } from "@/components/app/audit-log-table";
+import { auditHref } from "@/lib/audit/labels";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckCircle2, CircleDashed } from "lucide-react";
@@ -270,31 +272,18 @@ async function AuditLog({ ctx }: { ctx: BusinessContext }) {
   const ids = [...new Set(logs.map((l) => l.actor_id).filter(Boolean) as string[])];
   const users = ids.length ? await getAdminStore().list("users", { where: [["id", "in", ids]] }) : [];
   return (
-    <Panel title="Audit log" description="Append-only. Showing the latest 200 events." bodyClassName="p-0">
-      <div className="overflow-x-auto">
-        <table className="data-table w-full min-w-[720px] text-sm">
-          <thead className="border-b text-xs text-muted-foreground">
-            <tr>
-              <th className="py-2 pl-4 text-left font-medium">When</th>
-              <th className="text-left font-medium">Who</th>
-              <th className="text-left font-medium">Action</th>
-              <th className="pr-4 text-left font-medium">Summary</th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.map((l) => (
-              <tr key={l.id} className="border-b last:border-0">
-                <td className="py-2 pl-4 text-xs whitespace-nowrap text-muted-foreground">{formatDateTime(l.created_at)}</td>
-                <td className="text-xs">{users.find((u) => u.id === l.actor_id)?.full_name ?? (l.actor_type === "system" ? "System" : "User")}</td>
-                <td>
-                  <code className="rounded bg-secondary px-1.5 py-0.5 text-[11px]">{l.action}</code>
-                </td>
-                <td className="pr-4 text-xs">{l.summary}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <Panel title="Audit log" description="Append-only: every change in this business, who made it and when. Showing the latest 200 events." bodyClassName="p-0">
+      <AuditLogTable
+        rows={logs.map((l) => ({
+          id: l.id,
+          when: formatDateTime(l.created_at),
+          action: l.action,
+          summary: l.summary,
+          who: users.find((u) => u.id === l.actor_id)?.full_name ?? (l.actor_type === "user" ? "User" : "System"),
+          automated: l.actor_type !== "user",
+          href: auditHref(l.entity_type, l.entity_id),
+        }))}
+      />
     </Panel>
   );
 }

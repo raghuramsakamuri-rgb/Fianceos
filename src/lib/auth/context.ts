@@ -153,7 +153,8 @@ export async function requirePageContext(capability: Capability = "view"): Promi
     ]);
     redirect(firms ? "/ca-portal" : "/onboarding");
   }
-  if (!ctx.can(capability)) throw new PermissionError();
+  // Explained on arrival by the layout's DeniedNotice (a thrown error would show a blank error page).
+  if (!ctx.can(capability)) redirect(`/dashboard?denied=${capability}`);
   return ctx;
 }
 

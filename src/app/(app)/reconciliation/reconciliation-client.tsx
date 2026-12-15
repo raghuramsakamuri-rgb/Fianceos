@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ActionButton, showResult } from "@/components/app/client-helpers";
+import { ActionButton, showResult, useConfirm } from "@/components/app/client-helpers";
 import { Confidence } from "@/components/app/primitives";
 import {
   confirmHighConfidenceAction,
@@ -118,6 +118,7 @@ export function TxnActions({
   ledger: { id: string; label: string }[];
 }) {
   const [dialog, setDialog] = React.useState<null | "create" | "manual">(null);
+  const [ask, confirmDialog] = useConfirm();
   // Default to paying an invoice only when one plausibly belongs to this bank line; otherwise book
   // it to the suggested account (a "BANK CHARGES" line must not default to some vendor's invoice).
   const likelyInvoice = React.useMemo(() => likelyInvoiceFor(txn, invoices), [txn, invoices]);
@@ -155,10 +156,10 @@ export function TxnActions({
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
-              start(async () => {
-                if (!window.confirm("Exclude this line from reconciliation (e.g. an inter-account transfer recorded elsewhere)?")) return;
-                showResult(await excludeTxnAction(txn.id, true));
-              })
+              void (async () => {
+                if (!(await ask("Exclude this line from reconciliation? Use this for lines recorded elsewhere, such as an inter-account transfer."))) return;
+                start(async () => showResult(await excludeTxnAction(txn.id, true)));
+              })()
             }
           >
             <EyeOff /> Exclude
@@ -166,6 +167,7 @@ export function TxnActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {confirmDialog}
       <Dialog open={dialog === "create"} onOpenChange={(o) => setDialog(o ? "create" : null)}>
         <DialogContent>
           <DialogHeader>

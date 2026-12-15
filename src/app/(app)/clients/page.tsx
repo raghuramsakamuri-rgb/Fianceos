@@ -27,7 +27,7 @@ async function Clients() {
   if (!(await getSessionUser())) redirect("/login?expired=1");
   const persona = await getPersona();
   // Business owners see their own engagement, not a client list.
-  if (persona === "client") redirect("/dashboard");
+  if (persona === "client") redirect("/dashboard?denied=clients");
   const p = persona === "ca" ? await caPortfolio() : await staffPortfolio();
   const isAdmin = persona === "admin";
   return (

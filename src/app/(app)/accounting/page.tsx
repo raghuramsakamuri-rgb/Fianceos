@@ -73,7 +73,7 @@ async function Accounting({ searchParams }: { searchParams: PageProps<"/accounti
         <StatCard
           label="Awaiting approval"
           value={pending}
-          tone={pending ? "danger" : "success"}
+          tone={pending ? "warning" : "success"}
           href="/accounting?tab=journal&status=pending_approval"
           footer={<span className="text-muted-foreground">{pending ? "Not yet in balances or reports" : "Nothing waiting"}</span>}
         />

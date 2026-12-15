@@ -38,7 +38,7 @@ async function CaPortal() {
   const firms = await myFirms(user);
   if (!firms.length) {
     // Staff reach CA reviews through Service Operations; the "create a firm" offer is for CA partners.
-    if (await getStaff()) redirect("/operations");
+    if (await getStaff()) redirect("/operations?denied=ca-portal");
     return (
       <>
         <PageHeader title="CA portal" description="Manage multiple client businesses from one dashboard." />

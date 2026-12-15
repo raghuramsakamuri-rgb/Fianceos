@@ -146,13 +146,12 @@ test("demo seed runs against real Postgres", { timeout: 120_000 }, async () => {
     personas[k] = { id: (r.rows[0] as { id: string }).id, email, full_name: name };
   }
 
-  const { seedDemoBusiness, seedDemoFirm } = await import("@/lib/demo/seed");
+  const { seedDemoBusiness } = await import("@/lib/demo/seed");
   const { seedManagedService, seedSecondClient, DEMO_PARTNER_FIRM_NAME } = await import("@/lib/demo/managed-seed");
   const { todayISO } = await import("@/lib/dates");
   const s = store as never;
   const today = todayISO();
   const acme = await seedDemoBusiness(s, personas.owner as never, today);
-  await seedDemoFirm(s, personas.owner as never, acme);
   const firm = await seedManagedService(s, personas as never, acme, today);
   const partner = firm ?? (await store.findOne("ca_firms", [["name", "eq", DEMO_PARTNER_FIRM_NAME]]));
   if (partner) await seedSecondClient(s, personas as never, partner as never, today);

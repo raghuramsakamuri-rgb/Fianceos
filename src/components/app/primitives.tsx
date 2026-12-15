@@ -138,11 +138,12 @@ export function StatCard({
   value: React.ReactNode;
   footer?: React.ReactNode;
   href?: string;
-  tone?: "default" | "danger" | "success";
+  /** danger: overdue or wrong; warning: waiting on someone (a to-do, not a problem). */
+  tone?: "default" | "danger" | "warning" | "success";
   hint?: string;
 }) {
-  const accent = tone === "danger" ? "bg-danger" : tone === "success" ? "bg-success" : "bg-brand";
-  const tint = tone === "danger" ? "from-danger-soft/70" : tone === "success" ? "from-success-soft/70" : "from-brand-soft/70";
+  const accent = tone === "danger" ? "bg-danger" : tone === "warning" ? "bg-warning" : tone === "success" ? "bg-success" : "bg-brand";
+  const tint = tone === "danger" ? "from-danger-soft/70" : tone === "warning" ? "from-warning-soft/70" : tone === "success" ? "from-success-soft/70" : "from-brand-soft/70";
   const body = (
     <div className={cn("group relative flex h-full min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-xl border bg-gradient-to-b to-card to-70% px-3.5 py-3 shadow-card sm:gap-3 sm:px-5 sm:py-4 transition-all duration-150", tint, href && "hover:-translate-y-px hover:border-brand/25 hover:shadow-card-hover")}>
       <span aria-hidden className={cn("absolute inset-x-0 top-0 h-[3px]", accent)} />
@@ -154,7 +155,7 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <div className={cn("num truncate text-[18px] leading-7 font-semibold tracking-[-0.025em] text-navy sm:text-[24px]", tone === "danger" && "text-danger", tone === "success" && "text-success")}>{value}</div>
+      <div className={cn("num truncate text-[18px] leading-7 font-semibold tracking-[-0.025em] text-navy sm:text-[24px]", tone === "danger" && "text-danger", tone === "warning" && "text-[#a86a10]", tone === "success" && "text-success")}>{value}</div>
       <div className="min-h-4 text-[11px] sm:text-[12px]">{footer}</div>
     </div>
   );

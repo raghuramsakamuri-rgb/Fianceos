@@ -76,6 +76,7 @@ async function Reconciliation({ searchParams }: { searchParams: PageProps<"/reco
   const canRun = ctx.can("edit") || ctx.can("approve");
   const suggestedIds = new Set(view.suggestions.map((s) => s.bank_transaction_id));
   const unmatchedBank = view.transactions.filter((t) => t.status === "unmatched" && !suggestedIds.has(t.id));
+  const unmatchedCount = unmatchedBank.length + view.unmatchedLedger.length;
   const duplicates = view.transactions.filter((t) => t.possible_duplicate_of);
   const reviewCount = view.suggestions.length + view.discrepancies.length + duplicates.length;
   const defaultTab = reviewCount ? "review" : unmatchedBank.length || view.unmatchedLedger.length ? "unmatched" : "all";
@@ -163,11 +164,18 @@ async function Reconciliation({ searchParams }: { searchParams: PageProps<"/reco
                 {[
                   { k: "Matched", v: view.stats.matched, tone: "text-success" },
                   { k: "To review", v: view.suggestions.length, tone: "text-brand" },
-                  { k: "Unmatched", v: unmatchedBank.length, tone: unmatchedBank.length ? "text-[#a86a10]" : "text-navy" },
+                  // Same count as the Unmatched tab: bank lines plus book entries with no partner.
+                  {
+                    k: "Unmatched",
+                    v: unmatchedCount,
+                    tone: unmatchedCount ? "text-[#a86a10]" : "text-navy",
+                    hint: unmatchedCount ? `${unmatchedBank.length} bank · ${view.unmatchedLedger.length} books` : null,
+                  },
                 ].map((s) => (
                   <div key={s.k} className="px-3 py-2.5">
                     <dt className="text-[11px] text-muted-foreground">{s.k}</dt>
                     <dd className={cn("num mt-0.5 text-[18px] font-semibold", s.tone)}>{s.v}</dd>
+                    {"hint" in s && s.hint ? <dd className="num text-[10.5px] text-muted-foreground">{s.hint}</dd> : null}
                   </div>
                 ))}
               </dl>
@@ -213,7 +221,7 @@ async function Reconciliation({ searchParams }: { searchParams: PageProps<"/reco
               keep={typeof sp.account === "string" ? { account: sp.account } : {}}
               tabs={[
                 { key: "review", label: "To review", count: reviewCount },
-                { key: "unmatched", label: "Unmatched", count: unmatchedBank.length + view.unmatchedLedger.length },
+                { key: "unmatched", label: "Unmatched", count: unmatchedCount },
                 { key: "all", label: `All lines (${view.stats.total})` },
               ]}
             />

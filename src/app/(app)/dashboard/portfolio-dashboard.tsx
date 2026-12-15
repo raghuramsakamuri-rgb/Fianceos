@@ -40,7 +40,7 @@ export async function PortfolioDashboard({ persona }: { persona: Exclude<Persona
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {persona === "ca" ? (
           <>
-            <StatCard label="Reviews awaiting you" value={pendingReviews.length} href="/ca-portal#reviews" tone={pendingReviews.length ? "danger" : "default"} />
+            <StatCard label="Reviews awaiting you" value={pendingReviews.length} href="/ca-portal#reviews" tone={pendingReviews.length ? "warning" : "default"} />
             <StatCard label="Clients" value={p.perClient.length} href="/clients" />
             <StatCard label="Deadlines in 30 days" value={t.upcomingDeadlines} href="/clients" />
             <StatCard label="Closes in progress" value={t.closesInProgress} href="/clients" />

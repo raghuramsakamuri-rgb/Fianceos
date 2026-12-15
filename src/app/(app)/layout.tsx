@@ -11,6 +11,7 @@ import { appMode, isOpenAIConfigured } from "@/lib/env";
 import { formatDateTime } from "@/lib/dates";
 import { ResetDemoButton } from "./reset-demo-button";
 import { TestModeSwitch } from "./test-mode-switch";
+import { DeniedNotice } from "./denied-notice";
 import { isDemoPersonaEmail } from "@/lib/demo/demo-session";
 
 /** Memoised per request: shared by the sidebar and top bar. */
@@ -159,6 +160,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <div className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(1100px_420px_at_30%_-120px,rgba(37,99,235,0.09),transparent)]">
         <Suspense fallback={<div className="h-14 border-b bg-card" />}>
           <Topbar />
+        </Suspense>
+        <Suspense fallback={null}>
+          <DeniedNotice />
         </Suspense>
         <main className="print-full mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
