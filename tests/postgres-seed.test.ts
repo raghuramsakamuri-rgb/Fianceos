@@ -166,4 +166,25 @@ test("demo seed runs against real Postgres", { timeout: 120_000 }, async () => {
   expect(owners).toContainEqual({ name: "Acme Commerce Pvt. Ltd.", n: 1 });
   expect(Object.keys(writes).length).toBeGreaterThan(25);
   expect(await q(`select count(*)::int n from service_engagements`)).toEqual([{ n: 2 }]);
+
+  // 0008: the set-based read check must grant exactly what has_cap() grants, for every
+  // persona, capability and business (it replaces has_cap in the SELECT policies).
+  // Also cover a CA grant at a narrower level and a plain viewer member.
+  await db.exec(`insert into auth.users (email) values ('viewer@financeos.test'), ('outsider@financeos.test')`);
+  const extra = await q(`select id, email from auth.users where email in ('viewer@financeos.test', 'outsider@financeos.test')`);
+  const viewer = (extra as { id: string; email: string }[]).find((u) => u.email.startsWith("viewer"))!;
+  await db.query(`insert into business_members (business_id, user_id, role, status) values ($1, $2, 'viewer', 'active')`, [acme.id, viewer.id]);
+  const users = [...Object.values(personas).map((u) => u.id), ...(extra as { id: string }[]).map((u) => u.id)];
+  for (const uid of users) {
+    await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid]);
+    for (const cap of ["view", "upload", "edit", "approve", "manage"]) {
+      const [row] = (await db.query(
+        `select coalesce(array(select b.id from businesses b where public.has_cap(b.id, $1) order by b.id), '{}') as old,
+                coalesce(array(select x from unnest(public.my_business_ids($1)) x order by x), '{}') as new`,
+        [cap],
+      )).rows as { old: string[]; new: string[] }[];
+      expect({ uid, cap, ids: row.new }).toEqual({ uid, cap, ids: row.old });
+    }
+  }
+  await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
 });

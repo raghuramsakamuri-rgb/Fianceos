@@ -1,3 +1,4 @@
+import { firstNameOf } from "@/lib/names";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { EmptyState, PageHeader, Panel, StatCard, StateBadge, StatusBadge } from "@/components/app/primitives";
@@ -16,7 +17,7 @@ const SEVERITY = { critical: "text-danger", warning: "text-[#a86a10]", info: "te
 export async function PortfolioDashboard({ persona }: { persona: Exclude<Persona, "client"> }) {
   const user = await getSessionUser();
   const p = persona === "ca" ? await caPortfolio() : await staffPortfolio();
-  const first = (user?.full_name ?? "").split(" ")[0];
+  const first = firstNameOf(user?.full_name ?? "");
   const title = persona === "ca" ? "Review desk" : persona === "admin" ? "Service overview" : "Your clients today";
   if (p.empty) {
     return (

@@ -88,3 +88,14 @@ describe("audit log labels", () => {
     expect(auditHref("document", null)).toBeNull();
   });
 });
+
+describe("greeting name", () => {
+  test("skips professional titles", async () => {
+    const { firstNameOf } = await import("@/lib/names");
+    expect(firstNameOf("CA Kavya Iyer (demo reviewer)")).toBe("Kavya");
+    expect(firstNameOf("Dr. Anil Rao")).toBe("Anil");
+    expect(firstNameOf("Priya Nair")).toBe("Priya");
+    expect(firstNameOf("CA")).toBe("CA");
+    expect(firstNameOf(null)).toBe("");
+  });
+});

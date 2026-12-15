@@ -202,7 +202,7 @@ async function CaPortal() {
           <EmptyState icon={<Users className="size-5" />} title="No clients yet" description="Request access by business email below, or share your firm code with clients." />
         </Panel>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3 [&>*]:min-w-0">
           {summaries.map((s) => {
             const h = HEALTH[health(s)];
             return (

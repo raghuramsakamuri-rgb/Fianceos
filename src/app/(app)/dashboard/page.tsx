@@ -1,3 +1,4 @@
+import { firstNameOf } from "@/lib/names";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -47,7 +48,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   // Reminders only write notifications, which the dashboard does not read: run both at once.
   const [, d] = await Promise.all([generateReminders(ctx), getDashboard(ctx, period)]);
   const k = d.kpis;
-  const firstName = (ctx.user.full_name ?? "").split(" ")[0];
+  const firstName = firstNameOf(ctx.user.full_name ?? "");
   const setupDone = d.setup.filter((s) => s.done).length;
   const cashChange = k.cash - k.cashLastMonth;
   const margin = k.revenue ? (k.netProfit / k.revenue) * 100 : null;

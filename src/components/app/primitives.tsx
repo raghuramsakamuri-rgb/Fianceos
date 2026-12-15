@@ -51,7 +51,7 @@ export function Panel({
             {title ? <h2 className="text-[14px] leading-5 font-semibold text-navy">{title}</h2> : null}
             {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
           </div>
-          {action ? <div className="no-print shrink-0">{action}</div> : null}
+          {action ? <div className="no-print min-w-0 max-w-full">{action}</div> : null}
         </header>
       ) : null}
       <div className={cn("p-5", bodyClassName)}>{children}</div>

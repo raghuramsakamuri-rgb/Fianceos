@@ -114,7 +114,7 @@ async function Topbar() {
               </>
             )}
           </span>
-          {data.business.canManage ? <ResetDemoButton /> : null}
+          {data.business.canManage && data.business.via === "member" ? <ResetDemoButton /> : null}
         </div>
       ) : null}
       {data.business?.via === "staff" ? (
