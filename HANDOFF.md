@@ -46,28 +46,27 @@ Docs: [`docs/accounting-principles.md`](docs/accounting-principles.md),
 - **Hosting:** Vercel project `fianceos` under the `raghuramsakamuri-rgb` Vercel account.
 - **Database:** Supabase connected to the Vercel project via the Vercel integration.
 
-### Still to do (in order)
+### Setup status (15 December 2026)
 
-1. **Create the tables.** In the Supabase dashboard → SQL Editor, run each file in
-   [`supabase/migrations`](supabase/migrations) in order: `0001` → `0002` → `0003` → `0004` → `0005`.
-   Until this is done, sign-in on the live site fails.
-   The migrations and the full demo seed have been run against real Postgres (PGlite) —
-   see `tests/postgres-seed.test.ts` — but not yet against the hosted Supabase project.
-2. **Supabase → Authentication → URL Configuration:** Site URL = the Vercel address;
-   add `https://<site>.vercel.app/**` to Redirect URLs.
-3. **Vercel → Settings → Environment Variables**, then **Redeploy**:
+Done:
 
-   | Variable | Value |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | set by the Supabase integration — confirm they exist |
-   | `NEXT_PUBLIC_APP_URL` | the Vercel address |
-   | `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` | an email you own and a strong password (enables the demo button) |
-   | `PLATFORM_ADMIN_EMAILS` | the email that should become the first FinanceOS admin |
-   | `MAX_UPLOAD_MB` | `4` (Vercel limits request bodies to 4.5 MB) |
-   | `OPENAI_API_KEY` | optional — without it extraction and the assistant run rule-based |
+1. **Tables created.** Migrations `0001` → `0006` have been run in the Supabase SQL Editor
+   (project `ooknmojvspzqzrzredxx`): 37 tables, all with RLS, 44 triggers, private `documents` bucket.
+   `0006` grants table privileges to `authenticated` and `service_role`; newer Supabase projects
+   no longer do this by default, and without it every query failed with "permission denied".
+2. **Supabase Auth URLs:** Site URL = `https://fianceos.vercel.app`; `https://fianceos.vercel.app/**`
+   added to Redirect URLs (alongside the integration's `fianceos-*-raghuramsakamuri-rgb` entries).
+3. **Vercel env vars (Production):** Supabase keys (from the integration), `NEXT_PUBLIC_APP_URL`,
+   `MAX_UPLOAD_MB=4`, `PLATFORM_ADMIN_EMAILS`, `DEMO_USER_EMAIL` (a `+demo` alias, deliberately
+   not the admin's own address: anyone who clicks the demo button is signed in as that user),
+   `DEMO_USER_PASSWORD` (secret). `OPENAI_API_KEY` is not set, so AI runs rule-based.
+4. **Live test:** all four demo personas sign in and every page in their menus loads; reports
+   balance; posting an entry works.
 
-   Full list with comments: [`.env.example`](.env.example). Secrets never go in the repo.
-4. **Test on the live site** with each demo persona, then sign up a real account.
+Still to do:
+
+- Sign up a real account on the live site (needs a real inbox for the confirmation email).
+- Preview deployments have no env vars, so they run in Local mode.
 
 ## Known limitations (do not paper over)
 

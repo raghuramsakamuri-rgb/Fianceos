@@ -5,6 +5,7 @@ import { Logo } from "@/components/brand/logo";
 import { getSessionUser } from "@/lib/auth/session";
 import { listAccessibleBusinesses } from "@/lib/auth/context";
 import { PageSkeleton } from "@/components/app/primitives";
+import { logoutAction } from "@/app/actions/auth";
 import { OnboardingForms } from "./onboarding-forms";
 
 export const metadata: Metadata = { title: "Set up your workspace" };
@@ -13,8 +14,14 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen">
       <header className="border-b bg-card">
-        <div className="mx-auto flex h-14 max-w-3xl items-center px-5">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
           <Logo />
+          {/* /login redirects signed-in users here when they have no workspace, so this is the only way out. */}
+          <form action={logoutAction}>
+            <button type="submit" className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Sign out
+            </button>
+          </form>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 py-10">

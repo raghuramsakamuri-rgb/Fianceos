@@ -1,5 +1,5 @@
 /**
- * POSTGRES: run the real demo seed against real Postgres (PGlite) with migrations 0001–0005,
+ * POSTGRES: run the real demo seed against real Postgres (PGlite) with every migration,
  * through a Store adapter shaped like SupabaseStore with the service-role key (RLS bypassed).
  * Catches column names / check values / NOT NULLs that the schemaless local store accepts.
  */
@@ -41,6 +41,20 @@ test("demo seed runs against real Postgres", { timeout: 120_000 }, async () => {
   for (const f of fs.readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(fs.readFileSync(path.join(MIGRATIONS, f), "utf8").replace(/^create extension[^;]*;/gim, ""));
   }
+  // The API roles need table privileges: newer Supabase projects no longer grant them by
+  // default, and without them every app query fails with "permission denied" (42501).
+  const ungranted = (
+    await db.query(`
+      select c.relname, r.rolname from pg_class c cross join (values ('authenticated'), ('service_role')) r(rolname)
+      cross join (values ('select'), ('insert'), ('update'), ('delete')) p(priv)
+      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not has_table_privilege(r.rolname, c.oid, p.priv)`)
+  ).rows;
+  expect(ungranted).toEqual([]);
+  const anonReadable = (
+    await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and has_table_privilege('anon', oid, 'select')`)
+  ).rows;
+  expect(anonReadable).toEqual([]);
+
   const types = new Map<string, Map<string, string>>();
   for (const r of (await db.query(`select table_name t, column_name c, data_type d from information_schema.columns where table_schema='public'`)).rows as { t: string; c: string; d: string }[]) {
     if (!types.has(r.t)) types.set(r.t, new Map());

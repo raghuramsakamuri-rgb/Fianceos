@@ -131,7 +131,7 @@ export async function resetPasswordAction(_: AuthState, fd: FormData): Promise<A
   redirect("/dashboard");
 }
 
-export async function logoutAction() {
+async function clearSession() {
   const jar = await cookies();
   if (appMode() === "supabase") {
     const supabase = await createSupabaseServerClient();
@@ -139,6 +139,10 @@ export async function logoutAction() {
   }
   jar.delete(LOCAL_SESSION_COOKIE);
   jar.delete(ACTIVE_BUSINESS_COOKIE);
+}
+
+export async function logoutAction() {
+  await clearSession();
   redirect("/login");
 }
 
@@ -148,6 +152,9 @@ export async function startDemoAction(_prev: AuthState, fd?: FormData): Promise<
   try {
     await startDemoSession(persona);
   } catch (err) {
+    // The demo signs each persona in while it sets them up. If it fails part-way, do not
+    // leave the visitor signed in as whichever persona came last, with no workspace.
+    await clearSession().catch((e) => console.error("[demo] could not clear session", e));
     if (err instanceof DemoUnavailableError) return { error: err.message };
     console.error("[demo] failed to start", err);
     return { error: "Could not start the demo. Check the server logs." };
