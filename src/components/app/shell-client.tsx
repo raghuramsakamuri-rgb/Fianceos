@@ -186,8 +186,10 @@ export function SidebarNav({ data, onNavigate }: { data: ShellData; onNavigate?:
       href={href}
       onClick={onNavigate}
       className={cn(
-        "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
-        active(href) ? "bg-sidebar-accent text-navy" : "text-[#4b5565] hover:bg-secondary hover:text-navy",
+        "group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors",
+        active(href)
+          ? "bg-sidebar-accent text-navy before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-brand"
+          : "text-[#4b5565] hover:bg-secondary hover:text-navy",
       )}
     >
       <Icon className={cn("size-4", active(href) ? "text-brand" : "text-[#8b95a5] group-hover:text-navy")} />

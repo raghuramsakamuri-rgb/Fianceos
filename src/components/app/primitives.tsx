@@ -20,7 +20,7 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         {eyebrow ? <div className="mb-1.5 text-xs font-medium text-muted-foreground">{eyebrow}</div> : null}
-        <h1 className="text-[22px] leading-7 font-semibold text-navy">{title}</h1>
+        <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.02em] text-navy">{title}</h1>
         {description ? <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="no-print flex flex-wrap items-center gap-2 lg:justify-end">{actions}</div> : null}
@@ -44,9 +44,9 @@ export function Panel({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("rounded-xl border bg-card shadow-[0_1px_2px_rgba(16,24,40,0.04)]", className)}>
+    <section className={cn("overflow-hidden rounded-xl border bg-card shadow-card", className)}>
       {title || action ? (
-        <header className="flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2.5">
+        <header className="flex min-h-12 items-center justify-between gap-3 border-b border-border/70 px-5 py-3">
           <div className="min-w-0">
             {title ? <h2 className="text-[14px] leading-5 font-semibold text-navy">{title}</h2> : null}
             {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
@@ -54,7 +54,7 @@ export function Panel({
           {action ? <div className="no-print shrink-0">{action}</div> : null}
         </header>
       ) : null}
-      <div className={cn("p-4", bodyClassName)}>{children}</div>
+      <div className={cn("p-5", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -142,7 +142,7 @@ export function StatCard({
   hint?: string;
 }) {
   const body = (
-    <div className={cn("group flex h-full flex-col justify-between gap-2.5 rounded-xl border bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-all", href && "hover:border-[#cfd5de] hover:shadow-[0_2px_8px_rgba(16,24,40,0.06)]")}>
+    <div className={cn("group flex h-full flex-col justify-between gap-3 rounded-xl border bg-card px-5 py-4 shadow-card transition-all duration-150", href && "hover:-translate-y-px hover:border-brand/25 hover:shadow-card-hover")}>
       <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
         {label}
         {hint ? (
@@ -151,7 +151,7 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <div className={cn("num text-[20px] leading-6 font-semibold tracking-[-0.02em] text-navy sm:text-[22px]", tone === "danger" && "text-danger", tone === "success" && "text-success")}>{value}</div>
+      <div className={cn("num text-[22px] leading-7 font-semibold tracking-[-0.025em] text-navy sm:text-[24px]", tone === "danger" && "text-danger", tone === "success" && "text-success")}>{value}</div>
       <div className="min-h-4 text-[12px]">{footer}</div>
     </div>
   );

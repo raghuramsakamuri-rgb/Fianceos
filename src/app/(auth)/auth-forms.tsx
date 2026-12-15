@@ -66,7 +66,7 @@ export function DemoButton() {
       <fieldset className="grid grid-cols-2 gap-1.5" disabled={pending}>
         <legend className="mb-1.5 text-[11px] text-muted-foreground">Explore the demo as</legend>
         {DEMO_PERSONAS.map((p, i) => (
-          <label key={p.value} className="flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs has-[:checked]:border-brand has-[:checked]:bg-brand-soft/50">
+          <label key={p.value} className="flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors hover:bg-secondary has-[:checked]:border-brand has-[:checked]:bg-brand-soft/50">
             <input type="radio" name="persona" value={p.value} defaultChecked={i === 0} className="accent-[var(--brand)]" />
             {p.label}
           </label>
