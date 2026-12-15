@@ -134,13 +134,14 @@ Migrations live in `supabase/migrations`:
 - **0005_managed_service.sql**: FinanceOS staff, plans, engagements, onboarding items, messages, monthly closes and close tasks, review requests and comments, tax rule versions, tax estimates, tax payments, TDS/TCS credits and import batches, all with RLS. `business_capabilities()` now includes staff access. Triggers enforce the period lock, that only the addressed CA firm decides a review, and that an estimate can only be approved through a CA review using an approved rule.
 - **0003_integrity_and_storage.sql**: triggers that refuse to post an unbalanced entry or one with fewer than two lines, require the approve capability to post, make posted entries and their lines immutable, and check that a line's vendor or customer belongs to its business. It also creates the private `documents` bucket (MIME and size limits) with storage policies keyed on the `<business_id>/…` path prefix.
 - **0006_api_role_grants.sql**: table privileges for the API roles (`authenticated` and `service_role` get SELECT/INSERT/UPDATE/DELETE; `anon` gets none). Newer Supabase projects no longer grant these by default; without them every query fails with "permission denied". RLS still decides which rows each user sees.
+- **0007_backfill_user_profiles.sql**: creates the `public.users` row for any login account that existed before the migrations ran (the sign-up trigger never fired for it). Idempotent.
 
 ---
 
 ## Supabase setup
 
 1. Create a Supabase project. Under **Authentication → URL configuration**, set the Site URL to your app URL and add `https://<your-app>/auth/callback` as a redirect URL.
-2. Apply the migrations in order. Either use the SQL editor (paste 0001 → 0002 → 0003 → 0004 → 0005 → 0006), or the CLI:
+2. Apply the migrations in order. Either use the SQL editor (paste 0001 → 0002 → 0003 → 0004 → 0005 → 0006 → 0007), or the CLI:
 
    ```bash
    supabase link --project-ref <ref>

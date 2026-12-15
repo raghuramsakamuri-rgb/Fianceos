@@ -38,6 +38,9 @@ test("demo seed runs against real Postgres", { timeout: 120_000 }, async () => {
   const raw = (v: string) => v;
   const db = new PGlite({ parsers: { 1082: raw, 1114: raw, 1184: raw, 1700: (v: string) => Number(v), 20: (v: string) => Number(v) } });
   await db.exec(STUB);
+  // An account created before the migrations ran (the live project had one): the sign-up
+  // trigger never fired for it, so 0007 must backfill its profile row.
+  await db.exec(`insert into auth.users (email, raw_user_meta_data) values ('Early@FinanceOS.test', '{"full_name": "Early Signup"}')`);
   for (const f of fs.readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(fs.readFileSync(path.join(MIGRATIONS, f), "utf8").replace(/^create extension[^;]*;/gim, ""));
   }
@@ -54,6 +57,8 @@ test("demo seed runs against real Postgres", { timeout: 120_000 }, async () => {
     await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and has_table_privilege('anon', oid, 'select')`)
   ).rows;
   expect(anonReadable).toEqual([]);
+  const profiles = (await db.query(`select u.email, u.full_name from auth.users a left join public.users u on u.id = a.id`)).rows;
+  expect(profiles).toEqual([{ email: "early@financeos.test", full_name: "Early Signup" }]);
 
   const types = new Map<string, Map<string, string>>();
   for (const r of (await db.query(`select table_name t, column_name c, data_type d from information_schema.columns where table_schema='public'`)).rows as { t: string; c: string; d: string }[]) {

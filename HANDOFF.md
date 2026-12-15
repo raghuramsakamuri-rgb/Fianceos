@@ -50,10 +50,12 @@ Docs: [`docs/accounting-principles.md`](docs/accounting-principles.md),
 
 Done:
 
-1. **Tables created.** Migrations `0001` → `0006` have been run in the Supabase SQL Editor
+1. **Tables created.** Migrations `0001` → `0007` have been run in the Supabase SQL Editor
    (project `ooknmojvspzqzrzredxx`): 37 tables, all with RLS, 44 triggers, private `documents` bucket.
    `0006` grants table privileges to `authenticated` and `service_role`; newer Supabase projects
    no longer do this by default, and without it every query failed with "permission denied".
+   `0007` backfills `public.users` for accounts created before the migrations (the admin's
+   own login was one; its dashboard failed on a foreign key until then).
 2. **Supabase Auth URLs:** Site URL = `https://fianceos.vercel.app`; `https://fianceos.vercel.app/**`
    added to Redirect URLs (alongside the integration's `fianceos-*-raghuramsakamuri-rgb` entries).
 3. **Vercel env vars (Production):** Supabase keys (from the integration), `NEXT_PUBLIC_APP_URL`,
