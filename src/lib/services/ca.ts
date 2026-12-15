@@ -11,6 +11,7 @@ import { loadLedger } from "./accounting";
 import { notifyBusinessMembers, notifyUsers } from "./audit";
 
 import { CaError } from "@/lib/errors";
+import { getStaff } from "@/lib/auth/staff";
 export { CaError };
 
 function firmCode() {
@@ -41,6 +42,8 @@ export async function requireFirm(user: SessionUser, firmId: string, roles: Firm
 }
 
 export async function createFirm(user: SessionUser, input: { name: string; email: string; registrationNumber: string | null; phone: string | null }) {
+  // FinanceOS staff work with CA firms; they must not become one (it would give them a firm's view of clients).
+  if (await getStaff()) throw new PermissionError("FinanceOS staff cannot create a CA firm.");
   const db = await getUserStore();
   const [firm] = await db.insert("ca_firms", {
     name: input.name,

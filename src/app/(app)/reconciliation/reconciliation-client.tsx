@@ -89,6 +89,21 @@ export function SuggestionActions({ matchId, canApprove }: { matchId: string; ca
   );
 }
 
+/** An open invoice for the same amount, or whose party name appears in the bank narration. */
+function likelyInvoiceFor(txn: { amount: number; description: string }, invoices: { id: string; label: string; outstanding: number }[]) {
+  const amount = Math.round(Math.abs(txn.amount) * 100);
+  const byAmount = invoices.find((i) => Math.round(Math.abs(i.outstanding) * 100) === amount);
+  if (byAmount) return byAmount;
+  const narration = txn.description.toUpperCase();
+  return (
+    invoices.find((i) => {
+      const party = i.label.split("·")[0].trim().toUpperCase();
+      const firstWord = party.split(/\s+/)[0];
+      return firstWord.length >= 4 && narration.includes(firstWord);
+    }) ?? null
+  );
+}
+
 export function TxnActions({
   txn,
   suggestion,
@@ -103,9 +118,12 @@ export function TxnActions({
   ledger: { id: string; label: string }[];
 }) {
   const [dialog, setDialog] = React.useState<null | "create" | "manual">(null);
-  const [mode, setMode] = React.useState<"account" | "invoice">(invoices.length ? "invoice" : "account");
+  // Default to paying an invoice only when one plausibly belongs to this bank line; otherwise book
+  // it to the suggested account (a "BANK CHARGES" line must not default to some vendor's invoice).
+  const likelyInvoice = React.useMemo(() => likelyInvoiceFor(txn, invoices), [txn, invoices]);
+  const [mode, setMode] = React.useState<"account" | "invoice">(likelyInvoice || (!suggestion && invoices.length) ? "invoice" : "account");
   const [accountId, setAccountId] = React.useState(suggestion?.accountId ?? accounts[0]?.id ?? "");
-  const [invoiceId, setInvoiceId] = React.useState(invoices[0]?.id ?? "");
+  const [invoiceId, setInvoiceId] = React.useState(likelyInvoice?.id ?? invoices[0]?.id ?? "");
   const [description, setDescription] = React.useState(txn.description);
   const [entryId, setEntryId] = React.useState(ledger[0]?.id ?? "");
   const [pending, start] = React.useTransition();

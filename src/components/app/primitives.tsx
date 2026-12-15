@@ -46,7 +46,7 @@ export function Panel({
   return (
     <section className={cn("overflow-hidden rounded-xl border bg-card shadow-card", className)}>
       {title || action ? (
-        <header className="flex min-h-12 items-center justify-between gap-3 border-b border-border/70 bg-[#f8fafc] px-5 py-3">
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/70 bg-[#f8fafc] px-4 py-3 sm:px-5">
           <div className="min-w-0">
             {title ? <h2 className="text-[14px] leading-5 font-semibold text-navy">{title}</h2> : null}
             {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
@@ -144,9 +144,9 @@ export function StatCard({
   const accent = tone === "danger" ? "bg-danger" : tone === "success" ? "bg-success" : "bg-brand";
   const tint = tone === "danger" ? "from-danger-soft/70" : tone === "success" ? "from-success-soft/70" : "from-brand-soft/70";
   const body = (
-    <div className={cn("group relative flex h-full flex-col justify-between gap-3 overflow-hidden rounded-xl border bg-gradient-to-b to-card to-70% px-5 py-4 shadow-card transition-all duration-150", tint, href && "hover:-translate-y-px hover:border-brand/25 hover:shadow-card-hover")}>
+    <div className={cn("group relative flex h-full min-w-0 flex-col justify-between gap-2 overflow-hidden rounded-xl border bg-gradient-to-b to-card to-70% px-3.5 py-3 shadow-card sm:gap-3 sm:px-5 sm:py-4 transition-all duration-150", tint, href && "hover:-translate-y-px hover:border-brand/25 hover:shadow-card-hover")}>
       <span aria-hidden className={cn("absolute inset-x-0 top-0 h-[3px]", accent)} />
-      <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground sm:text-[12px]">
         {label}
         {hint ? (
           <span title={hint} className="cursor-help">
@@ -154,8 +154,8 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <div className={cn("num text-[22px] leading-7 font-semibold tracking-[-0.025em] text-navy sm:text-[24px]", tone === "danger" && "text-danger", tone === "success" && "text-success")}>{value}</div>
-      <div className="min-h-4 text-[12px]">{footer}</div>
+      <div className={cn("num truncate text-[18px] leading-7 font-semibold tracking-[-0.025em] text-navy sm:text-[24px]", tone === "danger" && "text-danger", tone === "success" && "text-success")}>{value}</div>
+      <div className="min-h-4 text-[11px] sm:text-[12px]">{footer}</div>
     </div>
   );
   return href ? (

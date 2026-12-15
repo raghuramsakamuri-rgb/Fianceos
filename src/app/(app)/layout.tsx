@@ -81,28 +81,36 @@ async function Topbar() {
         />
       </header>
       {data.business?.isDemo ? (
-        <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warning/30 bg-warning-soft px-4 py-2 text-xs text-[#8a5a12] sm:px-6">
-          <FlaskConical className="size-3.5" />
-          <span>
-            <strong>Demo workspace.</strong> All data for {data.business.name} is synthetic — invented companies, GSTINs and documents for demonstration only.
+        <div className="no-print flex items-center gap-x-3 gap-y-1 border-b border-warning/30 bg-warning-soft px-4 py-2 text-xs text-[#8a5a12] sm:flex-wrap sm:px-6">
+          <FlaskConical className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate sm:flex-none sm:whitespace-normal">
+            <strong>Demo workspace.</strong>
+            <span className="sm:hidden"> Synthetic data.</span>
+            <span className="hidden sm:inline"> All data for {data.business.name} is synthetic — invented companies, GSTINs and documents for demonstration only.</span>
           </span>
           {data.business.canManage ? <ResetDemoButton /> : null}
         </div>
       ) : null}
       {data.business?.via === "staff" ? (
         <div className="no-print flex items-center gap-2 border-b bg-secondary/60 px-4 py-2 text-xs text-navy sm:px-6">
-          <Landmark className="size-3.5 text-brand" />
-          Working on <strong>{data.business.name}</strong> as the FinanceOS {data.persona === "admin" ? "admin" : "operator"} for this client.
-          <Link href="/clients" className="ml-auto font-medium text-brand hover:underline">
+          <Landmark className="size-3.5 shrink-0 text-brand" />
+          <span className="min-w-0 truncate">
+            Working on <strong>{data.business.name}</strong>
+            <span className="hidden sm:inline"> as the FinanceOS {data.persona === "admin" ? "admin" : "operator"} for this client.</span>
+          </span>
+          <Link href="/clients" className="ml-auto shrink-0 font-medium text-brand hover:underline">
             All clients
           </Link>
         </div>
       ) : null}
       {data.business?.via === "ca" ? (
         <div className="no-print flex items-center gap-2 border-b bg-brand-soft px-4 py-2 text-xs text-brand sm:px-6">
-          <Landmark className="size-3.5" />
-          Viewing <strong>{data.business.name}</strong> as {data.business.firmName} ({data.business.role.replace("_", " ")}). Access was granted by the business.
-          <Link href="/ca-portal" className="ml-auto font-medium hover:underline">
+          <Landmark className="size-3.5 shrink-0" />
+          <span className="min-w-0 truncate">
+            Viewing <strong>{data.business.name}</strong>
+            <span className="hidden sm:inline"> as {data.business.firmName} ({data.business.role.replace("_", " ")}). Access was granted by the business.</span>
+          </span>
+          <Link href="/ca-portal" className="ml-auto shrink-0 font-medium hover:underline">
             Back to CA portal
           </Link>
         </div>

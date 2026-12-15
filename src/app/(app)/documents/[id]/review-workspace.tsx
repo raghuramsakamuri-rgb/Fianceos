@@ -13,7 +13,7 @@ import { ActionButton, showResult } from "@/components/app/client-helpers";
 import { toast } from "sonner";
 import { approveDocumentAction, deleteDocumentAction, rejectDocumentAction, reprocessDocumentAction, saveExtractionAction } from "@/app/actions/documents";
 import { FIELD_LABELS, REVIEW_THRESHOLD, type FieldKey, type InvoiceExtraction } from "@/lib/agents/extraction-schema";
-import { buildInvoicePosting } from "@/lib/accounting/posting-rules";
+import { buildInvoicePosting, inputTaxCreditAvailable } from "@/lib/accounting/posting-rules";
 import type { AccountRow } from "@/lib/db/schema";
 import { DOC_TYPE_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,8 @@ interface Props {
   allAccounts: Acc[];
   suggestion: { accountId: string; confidence: number; rationale: string; method: string };
   isSales: boolean;
+  /** The business's own GSTIN: input tax credit needs it (see inputTaxCreditAvailable). */
+  businessGstin: string | null;
   knownParty: string | null;
   bankAccounts: { id: string; name: string; ledgerId: string }[];
   can: { edit: boolean; approve: boolean };
@@ -82,6 +84,7 @@ export function ReviewWorkspace(p: Props) {
       return buildInvoicePosting(
         {
           direction: isSales ? "sales" : "purchase",
+          inputTaxCredit: inputTaxCreditAvailable(isSales ? "sales" : "purchase", p.businessGstin, ex.seller_gstin.value as string | null),
           kind,
           subtotal: ex.subtotal.value,
           cgst: ex.cgst.value ?? 0,
@@ -97,7 +100,7 @@ export function ReviewWorkspace(p: Props) {
     } catch {
       return null;
     }
-  }, [ex, accountId, settlement, bankLedger, isSales, p.allAccounts]);
+  }, [ex, accountId, settlement, bankLedger, isSales, p.allAccounts, p.businessGstin]);
   const accName = (id: string) => {
     const a = p.allAccounts.find((x) => x.id === id);
     return a ? `${a.code} · ${a.name}` : id;

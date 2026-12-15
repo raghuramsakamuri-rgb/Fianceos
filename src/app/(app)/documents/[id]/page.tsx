@@ -14,6 +14,7 @@ import { DOC_TYPE_LABELS, METHOD_LABELS } from "@/lib/labels";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatEntryNumber } from "@/lib/services/accounting";
 import { fieldReviews } from "@/lib/services/field-review";
+import { nextInQueue } from "@/lib/documents/queue";
 import { ReviewWorkspace } from "./review-workspace";
 
 export const metadata: Metadata = { title: "Review document" };
@@ -38,7 +39,7 @@ async function DocumentView({ params }: { params: PageProps<"/documents/[id]">["
   const queue = {
     position: idx >= 0 ? idx + 1 : null,
     total: pending.length,
-    nextId: pending.filter((x) => x.id !== doc.id)[idx >= 0 ? idx : 0]?.id ?? null,
+    nextId: nextInQueue(pending.map((x) => x.id), doc.id),
   };
 
   const header = (
@@ -160,6 +161,7 @@ async function DocumentView({ params }: { params: PageProps<"/documents/[id]">["
         allAccounts={suggestion.accounts.map((a) => ({ id: a.id, code: a.code, name: a.name, type: a.type, subtype: a.subtype }))}
         suggestion={{ accountId: suggestion.suggestion.accountId, confidence: suggestion.suggestion.confidence, rationale: suggestion.suggestion.rationale, method: suggestion.suggestion.method }}
         isSales={suggestion.isSales}
+        businessGstin={ctx.business.gstin}
         knownParty={suggestion.party ? suggestion.party.name : null}
         bankAccounts={banks.map((b) => ({ id: b.id, name: b.name, ledgerId: b.ledger_account_id }))}
         can={{ edit: ctx.can("edit"), approve: ctx.can("approve") }}

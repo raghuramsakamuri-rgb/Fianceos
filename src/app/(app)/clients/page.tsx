@@ -67,7 +67,7 @@ async function Clients() {
         </Panel>
       ) : (
         <>
-          <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Clients" value={p.perClient.length} footer={<span className="text-muted-foreground">{p.perClient.filter((c) => c.engagement?.status === "onboarding").length} onboarding</span>} />
             <StatCard label="Documents awaiting review" value={p.totals.awaitingReview} href="/operations#queues" />
             <StatCard label="Overdue client requests" value={p.totals.overdueRequests} tone={p.totals.overdueRequests ? "danger" : "default"} href="/operations#requests" />

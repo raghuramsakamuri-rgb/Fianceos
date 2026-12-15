@@ -182,7 +182,7 @@ function Integrations() {
       name: "AI (OpenAI)",
       on: isOpenAIConfigured(),
       onText: `Document extraction & OCR, categorisation fallback and assistant wording via ${env.openaiModel}.`,
-      offText: "Rule-based mode: text-PDF parser, keyword categorisation and a deterministic assistant. Set OPENAI_API_KEY to enable AI extraction and OCR for images/scans.",
+      offText: "Rule-based mode: text-PDF parser, keyword categorisation and a deterministic assistant. AI extraction for scans and photos can be switched on by your FinanceOS administrator.",
     },
     { name: "Email delivery", on: isSupabaseConfigured(), onText: "Auth emails (confirmation, password reset) are sent by Supabase Auth.", offText: "No email provider. Invitations are accepted when the invitee signs up with the invited email." },
     { name: "Tally / Zoho Books", on: false, offLabel: "File import only", onText: "", offText: "No live connection. Upload a Trial Balance or ledger/account export below; FinanceOS validates it and keeps the result for the team. Nothing is posted from an import." },

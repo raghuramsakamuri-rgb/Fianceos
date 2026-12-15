@@ -41,7 +41,7 @@ export async function AdvanceTaxTab({ ctx }: { ctx: BusinessContext }) {
                 <div className="mt-0.5 text-xs text-muted-foreground">
                   {result?.status === "computed" ? (
                     <>
-                      Remaining liability <Amount value={result.remaining} currency /> · {result.rule.label}
+                      {result.excess_paid ? <>Paid in excess <Amount value={result.excess_paid} currency /></> : <>Remaining liability <Amount value={result.remaining} currency /></>} · {result.rule.label}
                     </>
                   ) : (
                     "Professional review required — no figures produced"

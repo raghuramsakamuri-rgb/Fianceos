@@ -10,7 +10,7 @@ import { runDocumentAgent } from "@/lib/agents/document-agent";
 import { suggestAccount } from "@/lib/agents/accounting-agent";
 import { invoiceExtractionSchema, type InvoiceExtraction } from "@/lib/agents/extraction-schema";
 import { validateExtraction } from "@/lib/agents/validate-extraction";
-import { buildInvoicePosting } from "@/lib/accounting/posting-rules";
+import { buildInvoicePosting, inputTaxCreditAvailable } from "@/lib/accounting/posting-rules";
 import { SYSTEM_CODES } from "@/lib/accounting/chart-of-accounts";
 import { addDays } from "@/lib/dates";
 import { fromPaise, toPaise } from "@/lib/money";
@@ -395,11 +395,9 @@ export async function approveDocument(
   const igst = ex.igst.value ?? 0;
   const total = ex.grand_total.value!;
   const label = `${isSales ? "Sales" : "Purchase"} ${kind === "invoice" ? (t === "receipt" ? "receipt" : "invoice") : kind.replace("_", " ")} ${ex.invoice_number.value} — ${partyName}`;
-  // ITC needs a GST-registered business and the supplier's GSTIN on the document.
-  const inputTaxCredit = !isSales && !!ctx.business.gstin && !!ex.seller_gstin.value;
   const posting = buildInvoicePosting(
     {
-      inputTaxCredit: isSales ? undefined : inputTaxCredit,
+      inputTaxCredit: inputTaxCreditAvailable(isSales ? "sales" : "purchase", ctx.business.gstin, ex.seller_gstin.value),
       direction,
       kind,
       subtotal,

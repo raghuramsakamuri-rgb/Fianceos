@@ -59,6 +59,15 @@ export function accountByCode(accounts: AccountRow[], code: string): AccountRow 
  * Any rounding difference up to ₹1 is booked to Other Income / Other Expenses;
  * anything larger is an error that sends the document back for human review.
  */
+/**
+ * Input tax credit needs a GST-registered business and the supplier's GSTIN on the document.
+ * Shared by the posting service and the review screen's live preview so they never disagree.
+ */
+export function inputTaxCreditAvailable(direction: "sales" | "purchase", businessGstin: string | null | undefined, sellerGstin: string | null | undefined): boolean | undefined {
+  if (direction === "sales") return undefined;
+  return !!businessGstin && !!sellerGstin;
+}
+
 export function buildInvoicePosting(inv: InvoicePostingInput, accounts: AccountRow[]): PostingResult {
   const errors: string[] = [];
   const notes: string[] = [];

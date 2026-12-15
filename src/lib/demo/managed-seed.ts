@@ -5,7 +5,7 @@ import type { SessionUser } from "@/lib/auth/session";
 import { STAFF_CAPABILITIES } from "@/lib/auth/permissions";
 import type { BusinessRow, CaFirmRow, StaffRole } from "@/lib/db/schema";
 import type { Store } from "@/lib/db/store";
-import { addDays, makeDate, parseISODate, type ISODate } from "@/lib/dates";
+import { addDays, makeDate, parseISODate, type ISODate, monthLabel } from "@/lib/dates";
 import { createBusiness } from "@/lib/services/businesses";
 import { DEFAULT_EXCLUSIONS, DEFAULT_RESPONSIBILITIES, ensureDefaultPlans, seedOnboardingChecklist } from "@/lib/services/engagements";
 import { createEstimate, ensureRuleDrafts, recordCredit, recordTaxPayment, submitEstimate, taxYearFor, verifyTaxPayment } from "@/lib/services/tax";
@@ -106,7 +106,7 @@ export async function seedManagedService(db: Store, p: DemoPersonas, acme: Busin
   const owner = ctxFor(db, p.owner, acme, today, "owner");
 
   // Requests and messages (through the services, so each step is audited).
-  await createRequest(op, { type: "document", title: `Bank statement for ${previousPeriod(today)} (HDFC current account)`, description: "Download the CSV or PDF statement from net banking and attach it here.", dueDate: addDays(today, -2), onboardingItemId: null });
+  await createRequest(op, { type: "document", title: `Bank statement for ${monthLabel(previousPeriod(today), true)} (HDFC current account)`, description: "Download the CSV or PDF statement from net banking and attach it here.", dueDate: addDays(today, -2), onboardingItemId: null });
   const info = await createRequest(op, { type: "information", title: "Confirm your TAN and who deducts TDS on rent", description: "We need this to set up TDS tracking for the year.", dueDate: addDays(today, 3), onboardingItemId: null });
   await respondToRequest(owner, info.id, { text: "TAN is BLRA00000A (fictional). Our accountant deducts TDS on rent each month.", documentId: null });
   await postMessage(owner, "Hi team — I've uploaded last month's purchase invoices. Let me know if anything is missing.");

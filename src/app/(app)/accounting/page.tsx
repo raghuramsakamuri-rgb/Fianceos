@@ -68,7 +68,7 @@ async function Accounting({ searchParams }: { searchParams: PageProps<"/accounti
           </>
         }
       />
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Posted entries" value={posted} href="/accounting?tab=journal&status=posted" footer={<span className="text-muted-foreground">{L.entries.length} entries in total</span>} />
         <StatCard
           label="Awaiting approval"

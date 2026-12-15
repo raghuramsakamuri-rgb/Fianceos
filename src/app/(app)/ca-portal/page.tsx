@@ -1,3 +1,5 @@
+import { getStaff } from "@/lib/auth/staff";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Check, Landmark, Users } from "lucide-react";
@@ -35,6 +37,8 @@ async function CaPortal() {
   const user = await requireUser();
   const firms = await myFirms(user);
   if (!firms.length) {
+    // Staff reach CA reviews through Service Operations; the "create a firm" offer is for CA partners.
+    if (await getStaff()) redirect("/operations");
     return (
       <>
         <PageHeader title="CA portal" description="Manage multiple client businesses from one dashboard." />

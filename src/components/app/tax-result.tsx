@@ -31,7 +31,11 @@ export function TaxResultView({ result, status }: { result: TaxResult; status: s
       <div className="grid gap-3 sm:grid-cols-3">
         <Figure label="Estimated liability for the year" value={result.gross_liability} />
         <Figure label="Net of verified credits" value={result.net_liability} />
-        <Figure label="Remaining after advance tax paid" value={result.remaining} strong />
+        {result.excess_paid ? (
+          <Figure label="Paid in excess of the estimate" value={result.excess_paid} strong />
+        ) : (
+          <Figure label="Remaining after advance tax paid" value={result.remaining} strong />
+        )}
       </div>
       <table className="w-full text-sm">
         <tbody className="divide-y">

@@ -120,6 +120,8 @@ export type TaxResult =
       advance_tax_applicable: boolean;
       advance_tax_paid: number;
       remaining: number;
+      /** Advance tax paid beyond the estimated liability (absent on results saved before it existed). */
+      excess_paid?: number;
       instalments: InstalmentPosition[];
       current_shortfall: number;
       next_instalment: InstalmentPosition | null;
@@ -284,7 +286,12 @@ export function computeAdvanceTax(inputs: TaxInputs, rule: RuleForEngine | null)
   if (currentShortfall > 0) flags.push(`Instalments due so far are short by ₹${currentShortfall.toFixed(2)}. Interest may apply — see the interest rules; it is not computed here.`);
   steps.push({ label: "Less: advance tax paid (recorded challans)", amount: -fromPaise(paidP) });
   const remainingP = Math.max(0, netP - paidP);
+  const excessP = Math.max(0, paidP - netP);
   steps.push({ label: "Remaining estimated liability", amount: fromPaise(remainingP) });
+  if (excessP > 0) {
+    steps.push({ label: "Advance tax paid in excess of the estimate", amount: fromPaise(excessP), note: "Adjusted or refunded when the return is filed." });
+    flags.push(`Advance tax paid exceeds the estimated liability by ₹${fromPaise(excessP).toFixed(2)}. Check the estimate, or expect it to be adjusted or refunded on filing.`);
+  }
 
   return {
     status: "computed",
@@ -302,6 +309,7 @@ export function computeAdvanceTax(inputs: TaxInputs, rule: RuleForEngine | null)
     advance_tax_applicable: applicable,
     advance_tax_paid: fromPaise(paidP),
     remaining: fromPaise(remainingP),
+    excess_paid: fromPaise(excessP),
     instalments,
     current_shortfall: currentShortfall,
     next_instalment: instalments.find((i) => i.state === "upcoming") ?? null,

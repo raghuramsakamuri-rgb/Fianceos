@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CloudUpload, Download, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, CloudUpload, Download, Loader2, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -72,6 +72,22 @@ export function UploadPanel({
     }
   }
 
+  /** One click: fetch a synthetic sample and run it through the normal upload, instead of downloading it. */
+  async function uploadSample(path: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error();
+      const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? path.split("/").pop()!;
+      const blob = await res.blob();
+      setBusy(false);
+      await upload([new File([blob], name, { type: blob.type })]);
+    } catch {
+      setBusy(false);
+      toast.error("Could not load the sample file");
+    }
+  }
+
   return (
     <section className="rounded-xl border bg-card p-4">
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
@@ -102,7 +118,7 @@ export function UploadPanel({
             PDF, PNG, JPG, CSV, XLSX · up to {maxMb} MB each · max 5 at a time
           </div>
           <div className="mt-2 text-[11px] text-muted-foreground">
-            {aiEnabled ? "AI extraction (incl. OCR for scans and photos) is on." : "Rule-based extraction for text PDFs. Photos/scans need OPENAI_API_KEY for OCR — otherwise you enter the fields manually."}
+            {aiEnabled ? "Scans and photos are read automatically." : "Text PDFs and CSV/XLSX statements are read automatically. For scans and photos, you type the key fields in during review."}
           </div>
           <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => e.target.files && void upload(e.target.files)} />
         </div>
@@ -159,12 +175,22 @@ export function UploadPanel({
           <div className="rounded-lg bg-secondary/70 p-2.5 text-[11px] text-muted-foreground">
             Try it with synthetic samples:
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <Button render={<a href="/api/samples/invoice.pdf" download />} variant="outline" size="xs">
-                <Download /> Sample invoice
+              <Button variant="outline" size="xs" disabled={busy} onClick={() => void uploadSample("/api/samples/invoice.pdf")}>
+                <Upload /> Upload a sample invoice
               </Button>
-              <Button render={<a href="/api/samples/bank-statement.csv" download />} variant="outline" size="xs">
-                <Download /> Sample statement
+              <Button variant="outline" size="xs" disabled={busy} onClick={() => void uploadSample("/api/samples/bank-statement.csv")}>
+                <Upload /> Upload a sample statement
               </Button>
+            </div>
+            <div className="mt-1.5">
+              Or download them:{" "}
+              <a href="/api/samples/invoice.pdf" download className="inline-flex items-center gap-0.5 text-brand hover:underline">
+                <Download className="size-3" /> invoice
+              </a>{" "}
+              ·{" "}
+              <a href="/api/samples/bank-statement.csv" download className="inline-flex items-center gap-0.5 text-brand hover:underline">
+                <Download className="size-3" /> statement
+              </a>
             </div>
           </div>
         </div>
