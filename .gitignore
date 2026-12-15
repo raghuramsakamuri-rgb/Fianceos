@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# FinanceOS local data (embedded store + uploads)
+.data/
+!.env.example
+.data-backup-*/
