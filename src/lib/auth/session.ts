@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { appMode } from "@/lib/env";
 import { getLocalStore } from "@/lib/db/local-store";
 import { SupabaseStore } from "@/lib/db/supabase-store";
@@ -28,6 +29,9 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     };
   }
   const token = (await cookies()).get(LOCAL_SESSION_COOKIE)?.value;
+  // jwtVerify checks the token's expiry against the clock; keep that out of the prerender
+  // (see createSupabaseServerClient).
+  await io();
   const userId = await verifyLocalSession(token);
   if (!userId) return null;
   const user = await getLocalStore().getById("users", userId);

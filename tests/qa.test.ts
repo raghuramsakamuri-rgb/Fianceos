@@ -27,7 +27,7 @@ vi.mock("next/headers", () => ({
   }),
   headers: async () => new Map([["x-forwarded-for", `10.0.0.${ip}`]]),
 }));
-vi.mock("next/cache", () => ({ refresh: () => {}, revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {} }));
+vi.mock("next/cache", () => ({ io: async () => {}, refresh: () => {}, revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {} }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     const e = new Error(`NEXT_REDIRECT ${url}`) as Error & { digest: string };

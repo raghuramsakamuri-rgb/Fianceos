@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
@@ -10,6 +11,11 @@ import { env } from "@/lib/env";
  */
 export async function createSupabaseServerClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
+  // Supabase reads Date.now() as soon as the client loads the session (to check token
+  // expiry). With partialPrefetching, cookies() resolves during the runtime prefetch
+  // prerender, so that read raised "unstable value Date.now() while prerendering" on
+  // every page. io() ends the prerender here; everything after it runs per request.
+  await io();
   return createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
     cookies: {
       getAll() {

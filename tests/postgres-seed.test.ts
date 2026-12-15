@@ -15,7 +15,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, g
 vi.mock("@/lib/storage", async (orig) => ({ ...(await orig<object>()), saveFile: async () => {} }));
 const pg = vi.hoisted(() => ({ store: null as unknown }));
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<object>()), getAdminStore: () => pg.store }));
-vi.mock("next/cache", () => ({ refresh: () => {}, revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {} }));
+vi.mock("next/cache", () => ({ io: async () => {}, refresh: () => {}, revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {} }));
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../supabase/migrations");
 
