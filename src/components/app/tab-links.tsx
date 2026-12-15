@@ -15,7 +15,7 @@ export function TabLinks({ tabs, active, base, param = "tab", keep = {} }: { tab
             href={`${base}?${sp.toString()}`}
             className={cn(
               "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-colors",
-              active === t.key ? "border-brand text-navy" : "border-transparent text-muted-foreground hover:text-navy",
+              active === t.key ? "border-brand text-brand" : "border-transparent text-muted-foreground hover:border-border hover:text-navy",
             )}
           >
             {t.label}

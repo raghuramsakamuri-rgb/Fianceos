@@ -19,7 +19,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        {eyebrow ? <div className="mb-1.5 text-xs font-medium text-muted-foreground">{eyebrow}</div> : null}
+        {eyebrow ? <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-brand uppercase">{eyebrow}</div> : null}
         <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.02em] text-navy">{title}</h1>
         {description ? <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-muted-foreground">{description}</p> : null}
       </div>
@@ -46,7 +46,7 @@ export function Panel({
   return (
     <section className={cn("overflow-hidden rounded-xl border bg-card shadow-card", className)}>
       {title || action ? (
-        <header className="flex min-h-12 items-center justify-between gap-3 border-b border-border/70 px-5 py-3">
+        <header className="flex min-h-12 items-center justify-between gap-3 border-b border-border/70 bg-[#f8fafc] px-5 py-3">
           <div className="min-w-0">
             {title ? <h2 className="text-[14px] leading-5 font-semibold text-navy">{title}</h2> : null}
             {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
@@ -141,8 +141,11 @@ export function StatCard({
   tone?: "default" | "danger" | "success";
   hint?: string;
 }) {
+  const accent = tone === "danger" ? "bg-danger" : tone === "success" ? "bg-success" : "bg-brand";
+  const tint = tone === "danger" ? "from-danger-soft/70" : tone === "success" ? "from-success-soft/70" : "from-brand-soft/70";
   const body = (
-    <div className={cn("group flex h-full flex-col justify-between gap-3 rounded-xl border bg-card px-5 py-4 shadow-card transition-all duration-150", href && "hover:-translate-y-px hover:border-brand/25 hover:shadow-card-hover")}>
+    <div className={cn("group relative flex h-full flex-col justify-between gap-3 overflow-hidden rounded-xl border bg-gradient-to-b to-card to-70% px-5 py-4 shadow-card transition-all duration-150", tint, href && "hover:-translate-y-px hover:border-brand/25 hover:shadow-card-hover")}>
+      <span aria-hidden className={cn("absolute inset-x-0 top-0 h-[3px]", accent)} />
       <div className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
         {label}
         {hint ? (

@@ -127,7 +127,7 @@ function BusinessSwitcher({ data }: { data: ShellData }) {
   const [pending, start] = React.useTransition();
   if (!data.business) {
     return (
-      <Link href="/onboarding" className="flex items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground hover:bg-secondary">
+      <Link href="/onboarding" className="flex items-center gap-2 rounded-lg border border-dashed border-white/20 px-3 py-2 text-sm text-[#aab6c8] hover:bg-white/5 hover:text-white">
         <Building2 className="size-4" /> Add a business
       </Link>
     );
@@ -135,17 +135,17 @@ function BusinessSwitcher({ data }: { data: ShellData }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex w-full items-center gap-2.5 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-secondary data-[popup-open]:bg-secondary"
+        className="flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-2 text-left transition-colors hover:bg-white/10 data-[popup-open]:bg-white/10"
         disabled={pending}
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-[11px] font-semibold text-brand">{initials(data.business.name)}</span>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand text-[11px] font-semibold text-white">{initials(data.business.name)}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-navy">{data.business.name}</span>
-          <span className="block truncate text-[11px] text-muted-foreground">
+          <span className="block truncate text-[13px] font-medium text-white">{data.business.name}</span>
+          <span className="block truncate text-[11px] text-[#8a99ad]">
             {data.business.via === "ca" ? `Client · ${data.business.firmName ?? "CA access"}` : data.business.via === "staff" ? "Client · FinanceOS" : data.business.role.replace("_", " ")}
           </span>
         </span>
-        <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+        <ChevronsUpDown className="size-3.5 shrink-0 text-[#8a99ad]" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuGroup>
@@ -188,20 +188,20 @@ export function SidebarNav({ data, onNavigate }: { data: ShellData; onNavigate?:
       className={cn(
         "group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors",
         active(href)
-          ? "bg-sidebar-accent text-navy before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-brand"
-          : "text-[#4b5565] hover:bg-secondary hover:text-navy",
+          ? "bg-sidebar-accent text-white before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-[#6e9bf7]"
+          : "text-[#aab6c8] hover:bg-white/5 hover:text-white",
       )}
     >
-      <Icon className={cn("size-4", active(href) ? "text-brand" : "text-[#8b95a5] group-hover:text-navy")} />
+      <Icon className={cn("size-4", active(href) ? "text-[#8fb0f5]" : "text-[#7d8ba1] group-hover:text-white")} />
       <span className="flex-1">{label}</span>
-      {count ? <span className="num rounded-full bg-warning-soft px-1.5 text-[10px] font-semibold text-[#a86a10]">{count}</span> : null}
+      {count ? <span className="num rounded-full bg-warning/20 px-1.5 text-[10px] font-semibold text-[#f5c26b]">{count}</span> : null}
     </Link>
   );
   return (
-    <div className="flex h-full flex-col">
-      <div className="px-4 pt-4 pb-3">
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="px-4 pt-5 pb-4">
         <Link href="/dashboard" onClick={onNavigate}>
-          <Logo />
+          <Logo inverted />
         </Link>
       </div>
       <div className="px-3 pb-3">
@@ -210,29 +210,29 @@ export function SidebarNav({ data, onNavigate }: { data: ShellData; onNavigate?:
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Main">
         {navGroups(data).map((g, gi) => (
           <div key={gi} className={gi ? "pt-4" : ""}>
-            {g.label ? <div className="truncate px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-[#98a2b3] uppercase" title={g.label}>{g.label}</div> : null}
+            {g.label ? <div className="truncate px-2.5 pb-1.5 text-[10px] font-semibold tracking-wider text-[#6f7f96] uppercase" title={g.label}>{g.label}</div> : null}
             <div className="space-y-0.5">{g.items.map((n) => item(n.href, n.label, n.icon, n.count ? data.counts[n.count] : undefined))}</div>
           </div>
         ))}
-        <div className="px-2.5 pt-5 pb-1.5 text-[10px] font-semibold tracking-wider text-[#98a2b3] uppercase">Workspace</div>
+        <div className="px-2.5 pt-5 pb-1.5 text-[10px] font-semibold tracking-wider text-[#6f7f96] uppercase">Workspace</div>
         {data.isFirmMember && data.persona === "client" ? item("/ca-portal", "CA Review", Landmark) : null}
         {item("/settings", "Settings", Settings)}
       </nav>
-      <div className="space-y-3 border-t p-3">
+      <div className="space-y-3 border-t border-white/10 p-3">
         <div className="flex flex-wrap gap-1.5 px-1 text-[10px]">
-          <span className={cn("rounded px-1.5 py-0.5 font-medium", data.mode === "supabase" ? "bg-success-soft text-success" : "bg-warning-soft text-[#a86a10]")} title={data.mode === "supabase" ? "Data in Supabase Postgres with RLS" : "Local embedded store — not for production"}>
+          <span className={cn("rounded px-1.5 py-0.5 font-medium", data.mode === "supabase" ? "bg-success/15 text-[#5fd39d]" : "bg-warning/20 text-[#f5c26b]")} title={data.mode === "supabase" ? "Data in Supabase Postgres with RLS" : "Local embedded store — not for production"}>
             {data.mode === "supabase" ? "Supabase" : "Local mode"}
           </span>
-          <span className={cn("rounded px-1.5 py-0.5 font-medium", data.ai ? "bg-brand-soft text-brand" : "bg-secondary text-muted-foreground")} title={data.ai ? "OpenAI connected" : "AI runs in rule-based mode"}>
+          <span className={cn("rounded px-1.5 py-0.5 font-medium", data.ai ? "bg-brand/25 text-[#a9c4fa]" : "bg-white/10 text-[#aab6c8]")} title={data.ai ? "OpenAI connected" : "AI runs in rule-based mode"}>
             {data.ai ? "AI: OpenAI" : "AI: rules mode"}
           </span>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left hover:bg-secondary">
-            <span className="flex size-7 items-center justify-center rounded-full bg-navy text-[11px] font-semibold text-white">{initials(data.user.name)}</span>
+          <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left hover:bg-white/5">
+            <span className="flex size-7 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-white">{initials(data.user.name)}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium text-navy">{data.user.name}</span>
-              <span className="block truncate text-[11px] text-muted-foreground">{data.user.email}</span>
+              <span className="block truncate text-[13px] font-medium text-white">{data.user.name}</span>
+              <span className="block truncate text-[11px] text-[#8a99ad]">{data.user.email}</span>
             </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">

@@ -113,7 +113,7 @@ async function Topbar() {
 
 function SidebarSkeleton() {
   return (
-    <div className="space-y-3 p-4">
+    <div className="space-y-3 p-4 *:bg-white/10">
       <Skeleton className="h-7 w-32" />
       <Skeleton className="h-11 w-full" />
       {Array.from({ length: 8 }).map((_, i) => (
@@ -126,12 +126,12 @@ function SidebarSkeleton() {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen">
-      <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 border-r bg-sidebar lg:block">
+      <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 bg-sidebar lg:block">
         <Suspense fallback={<SidebarSkeleton />}>
           <Sidebar />
         </Suspense>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(1100px_420px_at_30%_-120px,rgba(37,99,235,0.09),transparent)]">
         <Suspense fallback={<div className="h-14 border-b bg-card" />}>
           <Topbar />
         </Suspense>

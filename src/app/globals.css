@@ -99,13 +99,13 @@
   --chart-4: #9aa4b2;
   --chart-5: #cdd3dc;
   --radius: 0.5rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #202938;
+  --sidebar: #0f1c2e;
+  --sidebar-foreground: #e6ebf2;
   --sidebar-primary: #14243a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef3fe;
-  --sidebar-accent-foreground: #14243a;
-  --sidebar-border: #e6e9ef;
+  --sidebar-accent: rgba(255, 255, 255, 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #0f1c2e;
   --sidebar-ring: #2563eb;
 }
 
