@@ -19,13 +19,16 @@ export interface SessionUser {
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (appMode() === "supabase") {
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.auth.getUser();
-    if (error || !data.user) return null;
-    const profile = await new SupabaseStore(client).getById("users", data.user.id);
+    // Verified locally (asymmetric signing key) instead of a call to Supabase Auth.
+    const { data, error } = await client.auth.getClaims();
+    const claims = data?.claims;
+    if (error || !claims?.sub) return null;
+    const profile = await new SupabaseStore(client).getById("users", claims.sub);
+    const meta = (claims.user_metadata ?? {}) as { full_name?: string };
     return {
-      id: data.user.id,
-      email: data.user.email ?? profile?.email ?? "",
-      full_name: profile?.full_name ?? (data.user.user_metadata?.full_name as string | undefined) ?? null,
+      id: claims.sub,
+      email: (claims.email as string | undefined) ?? profile?.email ?? "",
+      full_name: profile?.full_name ?? meta.full_name ?? null,
     };
   }
   const token = (await cookies()).get(LOCAL_SESSION_COOKIE)?.value;

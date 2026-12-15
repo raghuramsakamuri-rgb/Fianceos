@@ -11,7 +11,36 @@ import { listBankAccounts } from "./bank";
 
 /** Everything on /dashboard, computed from database records (posted entries only). */
 export async function getDashboard(ctx: BusinessContext, period: { from: ISODate; to: ISODate }) {
-  const L = await loadLedger(ctx.db, ctx.business.id);
+  // Every query below is independent: fetch them all at once (one round-trip wait, not eight).
+  const [L, [ar, ap], [recentDocs, pendingDocs, pendingEntries, tasks], recon, [firstDoc, overdueTasks, dueSoonTasks, unmatchedBank, docCount, bankCount, taskCount, caAccess, memberCount]] = await Promise.all([
+    loadLedger(ctx.db, ctx.business.id),
+    Promise.all([openInvoices(ctx, "sales"), openInvoices(ctx, "purchase")]),
+    Promise.all([
+      ctx.db.list("documents", { where: [["business_id", "eq", ctx.business.id]], order: [["created_at", "desc"]], limit: 5 }),
+      ctx.db.count("documents", [["business_id", "eq", ctx.business.id], ["status", "eq", "needs_review"]]),
+      ctx.db.list("journal_entries", { where: [["business_id", "eq", ctx.business.id], ["status", "eq", "pending_approval"]], order: [["entry_date", "desc"]] }),
+      ctx.db.list("compliance_tasks", { where: [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]]], order: [["due_date", "asc"]] }),
+    ]),
+    listBankAccounts(ctx).then((banks) =>
+      Promise.all(
+        banks.map(async (b) => {
+          const v = await getReconciliationView(ctx, b.id);
+          return { bank: b, ...v.stats, statementClosing: v.balances.statementClosing, ledgerBalance: v.balances.ledgerBalance };
+        }),
+      ),
+    ),
+    Promise.all([
+      ctx.db.list("documents", { where: [["business_id", "eq", ctx.business.id], ["status", "eq", "needs_review"]], order: [["created_at", "asc"]], limit: 1 }),
+      ctx.db.count("compliance_tasks", [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]], ["due_date", "lt", ctx.today]]),
+      ctx.db.count("compliance_tasks", [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]], ["due_date", "gte", ctx.today], ["due_date", "lte", addDays(ctx.today, 7)]]),
+      ctx.db.count("bank_transactions", [["business_id", "eq", ctx.business.id], ["status", "eq", "unmatched"]]),
+      ctx.db.count("documents", [["business_id", "eq", ctx.business.id]]),
+      ctx.db.count("bank_transactions", [["business_id", "eq", ctx.business.id]]),
+      ctx.db.count("compliance_tasks", [["business_id", "eq", ctx.business.id]]),
+      ctx.db.count("ca_client_access", [["business_id", "eq", ctx.business.id], ["status", "eq", "active"]]),
+      ctx.db.count("business_members", [["business_id", "eq", ctx.business.id]]),
+    ]),
+  ]);
   const pnl = profitAndLoss(L.accounts, L.posted, period.from, period.to);
   const prev = previousPeriod(period);
   const prevPnl = profitAndLoss(L.accounts, L.posted, prev.from, prev.to);
@@ -22,7 +51,6 @@ export async function getDashboard(ctx: BusinessContext, period: { from: ISODate
   const cashPrevMonthEnd = computeBalances(L.accounts, L.posted, { to: addDays(startOfMonth(ctx.today), -1) });
   const cashLastMonth = fromPaise([...cashPrevMonthEnd.values()].filter((b) => b.account.subtype === "cash" || b.account.subtype === "bank").reduce((s, b) => s + toPaise(b.balance), 0));
 
-  const [ar, ap] = await Promise.all([openInvoices(ctx, "sales"), openInvoices(ctx, "purchase")]);
   const sum = (xs: { outstanding: number }[]) => fromPaise(xs.reduce((s, x) => s + toPaise(x.outstanding), 0));
 
   const chartFrom = monthsBetween(period.from, period.to).length >= 6 ? period.from : addMonths(startOfMonth(period.to), -5);
@@ -61,24 +89,11 @@ export async function getDashboard(ctx: BusinessContext, period: { from: ISODate
       };
     });
 
-  const [recentDocs, pendingDocs, pendingEntries, tasks] = await Promise.all([
-    ctx.db.list("documents", { where: [["business_id", "eq", ctx.business.id]], order: [["created_at", "desc"]], limit: 5 }),
-    ctx.db.count("documents", [["business_id", "eq", ctx.business.id], ["status", "eq", "needs_review"]]),
-    ctx.db.list("journal_entries", { where: [["business_id", "eq", ctx.business.id], ["status", "eq", "pending_approval"]], order: [["entry_date", "desc"]] }),
-    ctx.db.list("compliance_tasks", { where: [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]]], order: [["due_date", "asc"]] }),
-  ]);
   const pendingWithTotals = pendingEntries.slice(0, 5).map((e) => ({
     ...e,
     total: fromPaise(L.lines.filter((l) => l.journal_entry_id === e.id).reduce((s, l) => s + toPaise(l.debit), 0)),
   }));
 
-  const banks = await listBankAccounts(ctx);
-  const recon = await Promise.all(
-    banks.map(async (b) => {
-      const v = await getReconciliationView(ctx, b.id);
-      return { bank: b, ...v.stats, statementClosing: v.balances.statementClosing, ledgerBalance: v.balances.ledgerBalance };
-    }),
-  );
 
   // Daily cash & bank balance for the last 90 days (posted entries only).
   const cashIds = new Set(L.accounts.filter((a) => a.subtype === "cash" || a.subtype === "bank").map((a) => a.id));
@@ -99,17 +114,6 @@ export async function getDashboard(ctx: BusinessContext, period: { from: ISODate
   const cashMin = cashSeries.reduce((m, p) => Math.min(m, p.balance), Infinity);
 
   // Action centre: everything that needs a human, with the first item to open.
-  const [firstDoc, overdueTasks, dueSoonTasks, unmatchedBank, docCount, bankCount, taskCount, caAccess, memberCount] = await Promise.all([
-    ctx.db.list("documents", { where: [["business_id", "eq", ctx.business.id], ["status", "eq", "needs_review"]], order: [["created_at", "asc"]], limit: 1 }),
-    ctx.db.count("compliance_tasks", [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]], ["due_date", "lt", ctx.today]]),
-    ctx.db.count("compliance_tasks", [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]], ["due_date", "gte", ctx.today], ["due_date", "lte", addDays(ctx.today, 7)]]),
-    ctx.db.count("bank_transactions", [["business_id", "eq", ctx.business.id], ["status", "eq", "unmatched"]]),
-    ctx.db.count("documents", [["business_id", "eq", ctx.business.id]]),
-    ctx.db.count("bank_transactions", [["business_id", "eq", ctx.business.id]]),
-    ctx.db.count("compliance_tasks", [["business_id", "eq", ctx.business.id]]),
-    ctx.db.count("ca_client_access", [["business_id", "eq", ctx.business.id], ["status", "eq", "active"]]),
-    ctx.db.count("business_members", [["business_id", "eq", ctx.business.id]]),
-  ]);
   const overdueAr = ar.filter((i) => i.overdue);
   const overdueAp = ap.filter((i) => i.overdue);
   const actions = [
@@ -120,7 +124,7 @@ export async function getDashboard(ctx: BusinessContext, period: { from: ISODate
     { key: "ap", count: overdueAp.length, label: "overdue bill to pay", plural: "overdue bills to pay", detail: "Past their due date", href: "/accounting?tab=payables", cta: "View", tone: "danger" as const },
     { key: "compliance", count: overdueTasks + dueSoonTasks, label: overdueTasks ? "compliance deadline overdue or due this week" : "compliance deadline this week", plural: overdueTasks ? "compliance deadlines overdue or due this week" : "compliance deadlines this week", detail: overdueTasks ? `${overdueTasks} overdue` : "Due within 7 days", href: "/compliance", cta: "Open", tone: overdueTasks ? ("danger" as const) : ("warning" as const) },
   ];
-  actions[0].count = await ctx.db.count("documents", [["business_id", "eq", ctx.business.id], ["status", "eq", "needs_review"]]);
+  actions[0].count = pendingDocs;
   const setup = [
     { key: "documents", label: "Upload your first invoice or receipt", done: docCount > 0, href: "/documents" },
     { key: "bank", label: "Import a bank statement", done: bankCount > 0, href: "/documents" },

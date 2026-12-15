@@ -18,29 +18,37 @@ import { isDemoPersonaEmail } from "@/lib/demo/demo-session";
 const loadShell = cache(async (): Promise<ShellData> => {
   const user = await getSessionUser();
   if (!user) redirect("/login?expired=1");
-  const [ctx, all, db, persona] = await Promise.all([getBusinessContext(), listAccessibleBusinesses(), getUserStore(), getPersona()]);
-  const firmMemberships = await db.list("ca_firm_members", {
-    where: [
-      ["user_id", "eq", user.id],
-      ["status", "eq", "active"],
-    ],
-  });
+  const db = await getUserStore();
+  const [ctx, all, persona, firmMemberships] = await Promise.all([
+    getBusinessContext(),
+    listAccessibleBusinesses(),
+    getPersona(),
+    db.list("ca_firm_members", {
+      where: [
+        ["user_id", "eq", user.id],
+        ["status", "eq", "active"],
+      ],
+    }),
+  ]);
   let counts = { documents: 0, entries: 0, reconciliation: 0, compliance: 0, requests: 0, reviews: 0, exceptions: 0 };
-  if (ctx) {
-    const bid = ctx.business.id;
-    const [documents, entries, reconciliation, tasks, requests] = await Promise.all([
-      db.count("documents", [["business_id", "eq", bid], ["status", "eq", "needs_review"]]),
-      db.count("journal_entries", [["business_id", "eq", bid], ["status", "eq", "pending_approval"]]),
-      db.count("bank_transactions", [["business_id", "eq", bid], ["status", "eq", "unmatched"]]),
-      db.list("compliance_tasks", { where: [["business_id", "eq", bid], ["status", "in", ["pending", "in_progress"]]] }),
-      // Clients see what waits for them; the team sees what clients have answered.
-      db.count("document_requests", [["business_id", "eq", bid], ["status", "eq", ctx.via === "member" ? "open" : "responded"]]),
-    ]);
+  const [business, reviews] = await Promise.all([
+    ctx
+      ? Promise.all([
+          db.count("documents", [["business_id", "eq", ctx.business.id], ["status", "eq", "needs_review"]]),
+          db.count("journal_entries", [["business_id", "eq", ctx.business.id], ["status", "eq", "pending_approval"]]),
+          db.count("bank_transactions", [["business_id", "eq", ctx.business.id], ["status", "eq", "unmatched"]]),
+          db.list("compliance_tasks", { where: [["business_id", "eq", ctx.business.id], ["status", "in", ["pending", "in_progress"]]] }),
+          // Clients see what waits for them; the team sees what clients have answered.
+          db.count("document_requests", [["business_id", "eq", ctx.business.id], ["status", "eq", ctx.via === "member" ? "open" : "responded"]]),
+        ])
+      : null,
+    firmMemberships.length ? db.count("review_requests", [["ca_firm_id", "in", firmMemberships.map((f) => f.ca_firm_id)], ["status", "eq", "pending"]]) : 0,
+  ]);
+  if (ctx && business) {
+    const [documents, entries, reconciliation, tasks, requests] = business;
     counts = { ...counts, documents, entries, reconciliation, compliance: tasks.filter((t) => t.due_date < ctx.today).length, requests };
   }
-  if (firmMemberships.length) {
-    counts.reviews = await db.count("review_requests", [["ca_firm_id", "in", firmMemberships.map((f) => f.ca_firm_id)], ["status", "eq", "pending"]]);
-  }
+  counts.reviews = reviews;
   return {
     user: { name: user.full_name ?? user.email.split("@")[0], email: user.email },
     persona,
@@ -62,12 +70,12 @@ async function Sidebar() {
 }
 
 async function Topbar() {
-  const data = await loadShell();
   const user = await getSessionUser();
   const db = await getUserStore();
-  const notifications = user
-    ? await db.list("notifications", { where: [["user_id", "eq", user.id]], order: [["created_at", "desc"]], limit: 20 })
-    : [];
+  const [data, notifications] = await Promise.all([
+    loadShell(),
+    user ? db.list("notifications", { where: [["user_id", "eq", user.id]], order: [["created_at", "desc"]], limit: 20 }) : [],
+  ]);
   const unread = notifications.filter((n) => !n.read_at).length;
   const demoVisitor = !!user && isDemoPersonaEmail(user.email);
   // Test mode is for the business's own people; staff and CA views keep their own banners.

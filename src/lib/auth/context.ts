@@ -59,41 +59,52 @@ export const listAccessibleBusinesses = cache(async (): Promise<BusinessAccess[]
   const db = await getUserStore();
   const out = new Map<string, BusinessAccess>();
 
-  const memberships = await db.list("business_members", {
-    where: [
-      ["user_id", "eq", user.id],
-      ["status", "eq", "active"],
-    ],
-  });
-  if (memberships.length) {
-    const businesses = await db.list("businesses", {
-      where: [["id", "in", memberships.map((m) => m.business_id)]],
-    });
-    for (const m of memberships) {
-      const b = businesses.find((x) => x.id === m.business_id);
-      if (b) out.set(b.id, { business: b, role: m.role, via: "member", caFirm: null, capabilities: ROLE_CAPABILITIES[m.role] });
-    }
-  }
-
-  const firmMemberships = await db.list("ca_firm_members", {
-    where: [
-      ["user_id", "eq", user.id],
-      ["status", "eq", "active"],
-    ],
-  });
-  if (firmMemberships.length) {
-    const firmIds = firmMemberships.map((f) => f.ca_firm_id);
-    const [firms, grants] = await Promise.all([
-      db.list("ca_firms", { where: [["id", "in", firmIds]] }),
-      db.list("ca_client_access", {
+  // Independent lookups run side by side; only each one's follow-up waits for it.
+  const [members, firmSide, staffSide] = await Promise.all([
+    (async () => {
+      const memberships = await db.list("business_members", {
         where: [
-          ["ca_firm_id", "in", firmIds],
+          ["user_id", "eq", user.id],
           ["status", "eq", "active"],
         ],
-      }),
-    ]);
-    const clientIds = grants.map((g) => g.business_id).filter((id) => !out.has(id));
-    const clients = clientIds.length ? await db.list("businesses", { where: [["id", "in", clientIds]] }) : [];
+      });
+      const businesses = memberships.length ? await db.list("businesses", { where: [["id", "in", memberships.map((m) => m.business_id)]] }) : [];
+      return { memberships, businesses };
+    })(),
+    (async () => {
+      const firmMemberships = await db.list("ca_firm_members", {
+        where: [
+          ["user_id", "eq", user.id],
+          ["status", "eq", "active"],
+        ],
+      });
+      if (!firmMemberships.length) return null;
+      const firmIds = firmMemberships.map((f) => f.ca_firm_id);
+      const [firms, grants] = await Promise.all([
+        db.list("ca_firms", { where: [["id", "in", firmIds]] }),
+        db.list("ca_client_access", {
+          where: [
+            ["ca_firm_id", "in", firmIds],
+            ["status", "eq", "active"],
+          ],
+        }),
+      ]);
+      const clientIds = [...new Set(grants.map((g) => g.business_id))];
+      const clients = clientIds.length ? await db.list("businesses", { where: [["id", "in", clientIds]] }) : [];
+      return { firmMemberships, firms, grants, clients };
+    })(),
+    (async () => {
+      const staff = await getStaff();
+      return staff ? { staff, businesses: await staffBusinesses(staff, user.id) } : null;
+    })(),
+  ]);
+
+  for (const m of members.memberships) {
+    const b = members.businesses.find((x) => x.id === m.business_id);
+    if (b) out.set(b.id, { business: b, role: m.role, via: "member", caFirm: null, capabilities: ROLE_CAPABILITIES[m.role] });
+  }
+  if (firmSide) {
+    const { firmMemberships, firms, grants, clients } = firmSide;
     for (const g of grants) {
       const b = clients.find((x) => x.id === g.business_id);
       const fm = firmMemberships.find((f) => f.ca_firm_id === g.ca_firm_id);
@@ -108,9 +119,9 @@ export const listAccessibleBusinesses = cache(async (): Promise<BusinessAccess[]
       });
     }
   }
-  const staff = await getStaff();
-  if (staff) {
-    for (const b of await staffBusinesses(staff, user.id)) {
+  if (staffSide) {
+    const { staff } = staffSide;
+    for (const b of staffSide.businesses) {
       const existing = out.get(b.id);
       // A staff member who is also a client member keeps whichever access is broader.
       if (existing && existing.capabilities.length >= STAFF_CAPABILITIES[staff.role].length) continue;

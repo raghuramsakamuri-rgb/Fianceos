@@ -44,8 +44,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const period = resolvePeriod(one("preset"), { today: ctx.today, fyStartMonth: ctx.business.financial_year_start_month, from: one("from"), to: one("to") });
-  await generateReminders(ctx);
-  const d = await getDashboard(ctx, period);
+  // Reminders only write notifications, which the dashboard does not read: run both at once.
+  const [, d] = await Promise.all([generateReminders(ctx), getDashboard(ctx, period)]);
   const k = d.kpis;
   const firstName = (ctx.user.full_name ?? "").split(" ")[0];
   const setupDone = d.setup.filter((s) => s.done).length;

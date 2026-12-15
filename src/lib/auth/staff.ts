@@ -37,11 +37,16 @@ export const getStaff = cache(async (): Promise<PlatformStaffRow | null> => {
   const user = await getSessionUser();
   if (!user) return null;
   const db = await getUserStore();
-  let row = await db.findOne("platform_staff", [["user_id", "eq", user.id]]);
+  const admin = getAdminStore();
+  // Both lookups at once: most users are not staff, and waiting for the first before
+  // checking for an invitation added a round trip to every page.
+  const [own, invited] = await Promise.all([
+    db.findOne("platform_staff", [["user_id", "eq", user.id]]),
+    admin.findOne("platform_staff", [["invited_email", "eq", user.email.toLowerCase()]]),
+  ]);
+  let row = own;
   if (!row) {
     // Pending invitation by email becomes active on first sign-in.
-    const admin = getAdminStore();
-    const invited = await admin.findOne("platform_staff", [["invited_email", "eq", user.email.toLowerCase()]]);
     if (invited && invited.status === "invited") {
       [row] = await admin.update("platform_staff", [["id", "eq", invited.id]], { user_id: user.id, invited_email: null, status: "active", full_name: invited.full_name ?? user.full_name });
     } else {
@@ -57,18 +62,20 @@ export type Persona = "admin" | "operator" | "ca" | "client";
 export const getPersona = cache(async (): Promise<Persona> => {
   const user = await getSessionUser();
   if (!user) return "client";
-  const staff = await getStaff();
-  if (staff) return staff.role;
   const db = await getUserStore();
-  const firms = await db.count("ca_firm_members", [
-    ["user_id", "eq", user.id],
-    ["status", "eq", "active"],
+  const [staff, firms, memberships] = await Promise.all([
+    getStaff(),
+    db.count("ca_firm_members", [
+      ["user_id", "eq", user.id],
+      ["status", "eq", "active"],
+    ]),
+    db.count("business_members", [
+      ["user_id", "eq", user.id],
+      ["status", "eq", "active"],
+    ]),
   ]);
+  if (staff) return staff.role;
   if (!firms) return "client";
-  const memberships = await db.count("business_members", [
-    ["user_id", "eq", user.id],
-    ["status", "eq", "active"],
-  ]);
   return memberships ? "client" : "ca";
 });
 

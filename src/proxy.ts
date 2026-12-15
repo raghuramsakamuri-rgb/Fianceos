@@ -25,8 +25,11 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    const { data } = await supabase.auth.getUser();
-    signedIn = Boolean(data.user);
+    // getClaims() verifies the session JWT locally against the project's public key
+    // (ES256, JWKS cached in memory), refreshing it first if expired. It replaces a
+    // round trip to Supabase Auth on every request.
+    const { data } = await supabase.auth.getClaims();
+    signedIn = Boolean(data?.claims?.sub);
   } else {
     signedIn = Boolean(request.cookies.get("fos_session")?.value);
   }
