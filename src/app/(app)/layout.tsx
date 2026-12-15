@@ -10,6 +10,8 @@ import { getPersona } from "@/lib/auth/staff";
 import { appMode, isOpenAIConfigured } from "@/lib/env";
 import { formatDateTime } from "@/lib/dates";
 import { ResetDemoButton } from "./reset-demo-button";
+import { TestModeSwitch } from "./test-mode-switch";
+import { isDemoPersonaEmail } from "@/lib/demo/demo-session";
 
 /** Memoised per request: shared by the sidebar and top bar. */
 const loadShell = cache(async (): Promise<ShellData> => {
@@ -66,6 +68,10 @@ async function Topbar() {
     ? await db.list("notifications", { where: [["user_id", "eq", user.id]], order: [["created_at", "desc"]], limit: 20 })
     : [];
   const unread = notifications.filter((n) => !n.read_at).length;
+  const demoVisitor = !!user && isDemoPersonaEmail(user.email);
+  // Test mode is for the business's own people; staff and CA views keep their own banners.
+  const showSwitch = demoVisitor || !data.business || data.business.via === "member";
+  const sandbox = !demoVisitor && data.business?.isDemo && data.business.via === "member";
   return (
     <>
       <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/90 px-3 backdrop-blur sm:px-5">
@@ -75,6 +81,7 @@ async function Topbar() {
         <Link href="/assistant" className="hidden h-8 items-center gap-2 rounded-lg border px-3 text-xs text-muted-foreground transition-colors hover:border-brand/40 hover:text-navy sm:flex">
           Ask about your finances…
         </Link>
+        {showSwitch ? <TestModeSwitch key={data.business?.id ?? "none"} on={demoVisitor || !!data.business?.isDemo} demoVisitor={demoVisitor} /> : null}
         <NotificationsBell
           unread={unread}
           items={notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, read: !!n.read_at, createdAt: formatDateTime(n.created_at) }))}
@@ -84,9 +91,19 @@ async function Topbar() {
         <div className="no-print flex items-center gap-x-3 gap-y-1 border-b border-warning/30 bg-warning-soft px-4 py-2 text-xs text-[#8a5a12] sm:flex-wrap sm:px-6">
           <FlaskConical className="size-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate sm:flex-none sm:whitespace-normal">
-            <strong>Demo workspace.</strong>
-            <span className="sm:hidden"> Synthetic data.</span>
-            <span className="hidden sm:inline"> All data for {data.business.name} is synthetic — invented companies, GSTINs and documents for demonstration only.</span>
+            {sandbox ? (
+              <>
+                <strong>You&apos;re in test mode.</strong>
+                <span className="sm:hidden"> Synthetic data.</span>
+                <span className="hidden sm:inline"> This is your private sandbox with synthetic data — nothing here touches your real books. Switch test mode off to go back.</span>
+              </>
+            ) : (
+              <>
+                <strong>Demo workspace.</strong>
+                <span className="sm:hidden"> Synthetic data.</span>
+                <span className="hidden sm:inline"> All data for {data.business.name} is synthetic — invented companies, GSTINs and documents for demonstration only.</span>
+              </>
+            )}
           </span>
           {data.business.canManage ? <ResetDemoButton /> : null}
         </div>

@@ -127,7 +127,12 @@ export const getBusinessContext = cache(async (): Promise<BusinessContext | null
   const all = await listAccessibleBusinesses();
   if (!all.length) return null;
   const wanted = (await cookies()).get(ACTIVE_BUSINESS_COOKIE)?.value;
-  const access = all.find((a) => a.business.id === wanted) ?? all.find((a) => a.via === "member") ?? all[0];
+  // Without a choice, prefer the user's real books over a test-mode sandbox.
+  const access =
+    all.find((a) => a.business.id === wanted) ??
+    all.find((a) => a.via === "member" && !a.business.is_demo) ??
+    all.find((a) => a.via === "member") ??
+    all[0];
   const db = await getUserStore();
   const caps = new Set(access.capabilities);
   return { ...access, user, db, today: todayISO(), can: (c) => caps.has(c) };

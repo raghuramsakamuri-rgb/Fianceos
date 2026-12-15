@@ -9,7 +9,8 @@ import { getSessionUser, getUserStore } from "@/lib/auth/session";
 import { createBusiness, inviteMember, removeMember, updateBusiness } from "@/lib/services/businesses";
 import { grantAccessByCode, respondToAccess, createFirm } from "@/lib/services/ca";
 import { createBankAccount } from "@/lib/services/bank";
-import { resetDemoData } from "@/lib/demo/demo-session";
+import { ensureSandbox, isDemoPersonaEmail, resetDemoData } from "@/lib/demo/demo-session";
+import { exitDemoAction } from "@/app/actions/auth";
 import { validateGstin, validatePan } from "@/lib/gst";
 import { runAction, formOptional, formString, type ActionResult } from "@/lib/actions";
 
@@ -170,4 +171,37 @@ export async function resetDemoAction(): Promise<ActionResult> {
   });
   if (!r.ok) return r;
   redirect("/dashboard");
+}
+
+const activeCookie = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
+
+/**
+ * The top-bar test-mode switch. On: open the user's private sandbox (synthetic data, created on
+ * first use). Off: back to their real business. Demo visitors switching off leave the demo.
+ */
+export async function setTestModeAction(on: boolean): Promise<ActionResult> {
+  const user = await getSessionUser();
+  if (!user) return { ok: false, error: "Your session has expired. Please sign in again." };
+  if (isDemoPersonaEmail(user.email)) {
+    if (on) return { ok: true };
+    await exitDemoAction();
+    return { ok: true };
+  }
+  const jar = await cookies();
+  if (on) {
+    const r = await runAction(async () => {
+      const sandbox = await ensureSandbox(user);
+      jar.set(ACTIVE_BUSINESS_COOKIE, sandbox.id, activeCookie);
+    });
+    if (!r.ok) return r;
+    redirect("/dashboard");
+  }
+  const all = await listAccessibleBusinesses();
+  const real = all.find((a) => a.via === "member" && !a.business.is_demo) ?? all.find((a) => !a.business.is_demo);
+  if (!real) {
+    jar.delete(ACTIVE_BUSINESS_COOKIE);
+    redirect("/onboarding");
+  }
+  jar.set(ACTIVE_BUSINESS_COOKIE, real.business.id, activeCookie);
+  redirect(real.via === "ca" ? "/ca-portal" : real.via === "staff" ? "/operations" : "/dashboard");
 }

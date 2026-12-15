@@ -91,8 +91,17 @@ export async function forgotPasswordAction(_: AuthState, fd: FormData): Promise<
   const generic = "If an account exists for that email, a reset link has been sent.";
   if (appMode() === "supabase") {
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${env.appUrl}/auth/callback?next=/reset-password` });
-    return { message: generic };
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${env.appUrl}/auth/callback?next=/reset-password` });
+    if (error) {
+      console.error("[auth] password reset email failed", error.status, error.code, error.message);
+      if (error.status === 429 || /rate limit/i.test(error.message)) {
+        return { error: "Too many reset emails have been sent recently. Please wait an hour and try again." };
+      }
+      return { error: "We couldn't send the reset email right now. Please try again in a few minutes." };
+    }
+    return {
+      message: `If an account exists for ${parsed.data}, a reset link is on its way. It can take a few minutes — check your spam folder too. No email? Make sure this is the address you signed up with.`,
+    };
   }
   // Local mode has no email delivery. In development only, show the link on screen.
   const db = getLocalStore();
@@ -144,6 +153,12 @@ async function clearSession() {
 export async function logoutAction() {
   await clearSession();
   redirect("/login");
+}
+
+/** Leaving the public demo (test-mode switch turned off): sign out and offer a real account. */
+export async function exitDemoAction() {
+  await clearSession();
+  redirect("/signup");
 }
 
 export async function startDemoAction(_prev: AuthState, fd?: FormData): Promise<AuthState> {

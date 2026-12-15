@@ -6,7 +6,8 @@ import { appMode, env } from "@/lib/env";
 import { getLocalStore, localUploadsDir } from "@/lib/db/local-store";
 import { SupabaseStore } from "@/lib/db/supabase-store";
 import type { Store } from "@/lib/db/store";
-import type { TableName } from "@/lib/db/schema";
+import type { BusinessRow, TableName } from "@/lib/db/schema";
+import type { SessionUser } from "@/lib/auth/session";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { LOCAL_SESSION_COOKIE, localSessionCookieOptions, signLocalSession } from "@/lib/auth/local-session";
 import { ACTIVE_BUSINESS_COOKIE, type BusinessContext } from "@/lib/auth/context";
@@ -35,6 +36,33 @@ function personaEmail(base: string, p: DemoPersona) {
 }
 
 export class DemoUnavailableError extends Error {}
+
+/** True for the shared demo personas (demo owner, operator, CA, admin), never a real account. */
+export function isDemoPersonaEmail(email: string): boolean {
+  const e = email.toLowerCase();
+  return (["owner", "operator", "ca", "admin"] as DemoPersona[]).some(
+    (p) => e === personaEmail(LOCAL_DEMO_EMAIL, p).toLowerCase() || e === personaEmail(env.demoEmail, p).toLowerCase(),
+  );
+}
+
+/** Store that may seed a sandbox: the local store, or the service role (server-side only, for this user's own sandbox). */
+function seedingStore(): Store {
+  return appMode() === "local" ? getLocalStore() : new SupabaseStore(createSupabaseAdminClient());
+}
+
+/**
+ * Test mode for a real account: the user's own private sandbox, a demo business with synthetic
+ * data that only they belong to. Created on first use; never shared with the public demo.
+ */
+export async function ensureSandbox(user: SessionUser): Promise<BusinessRow> {
+  if (isDemoPersonaEmail(user.email)) throw new PermissionError("The public demo is already a test workspace.");
+  const db = seedingStore();
+  const memberships = await db.list("business_members", { where: [["user_id", "eq", user.id], ["role", "eq", "owner"], ["status", "eq", "active"]] });
+  const owned = memberships.length ? await db.list("businesses", { where: [["id", "in", memberships.map((m) => m.business_id)]] }) : [];
+  const existing = owned.find((b) => b.is_demo && b.created_by === user.id);
+  if (existing) return existing;
+  return seedDemoBusiness(db, user, todayISO());
+}
 
 async function ensureDemoData(db: Store, personas: DemoPersonas) {
   const user = personas.owner;
@@ -134,6 +162,7 @@ export async function resetDemoData(ctx: BusinessContext) {
   if (ctx.via !== "member") throw new PermissionError("Sign in as the demo business owner to reset the demo.");
   if (!ctx.can("manage")) throw new PermissionError();
   const businessId = ctx.business.id;
+  if (!isDemoPersonaEmail(ctx.user.email)) return resetSandbox(ctx);
   if (appMode() === "local") {
     const db = getLocalStore();
     const firms = await db.list("ca_firms", { where: [["created_by", "eq", ctx.user.id]] });
@@ -183,6 +212,30 @@ export async function resetDemoData(ctx: BusinessContext) {
   const business = await ensureDemoData(store, personas);
   (await cookies()).set(ACTIVE_BUSINESS_COOKIE, business.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" });
   return business;
+}
+
+/** Reset a real user's own test-mode sandbox: delete just that business and seed a fresh one. */
+async function resetSandbox(ctx: BusinessContext) {
+  const b = ctx.business;
+  if (!b.is_demo || b.created_by !== ctx.user.id) throw new PermissionError("Only your own test-mode workspace can be reset.");
+  if (appMode() === "local") {
+    const db = getLocalStore();
+    for (const t of BUSINESS_TABLES) await db.remove(t, [["business_id", "eq", b.id] as never]);
+    await db.remove("tax_rule_versions", [["scope_business_id", "eq", b.id]]);
+    await db.remove("businesses", [["id", "eq", b.id]]);
+    await fs.rm(path.join(localUploadsDir(), b.id), { recursive: true, force: true });
+  } else {
+    const admin = createSupabaseAdminClient();
+    const { data: files } = await admin.storage.from(env.storageBucket).list(b.id, { limit: 1000 });
+    for (const folder of files ?? []) {
+      const { data: inner } = await admin.storage.from(env.storageBucket).list(`${b.id}/${folder.name}`);
+      if (inner?.length) await admin.storage.from(env.storageBucket).remove(inner.map((f) => `${b.id}/${folder.name}/${f.name}`));
+    }
+    await admin.from("businesses").delete().eq("id", b.id).eq("is_demo", true).eq("created_by", ctx.user.id);
+  }
+  const fresh = await ensureSandbox(ctx.user);
+  (await cookies()).set(ACTIVE_BUSINESS_COOKIE, fresh.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" });
+  return fresh;
 }
 
 export { randomToken };
